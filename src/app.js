@@ -6,6 +6,7 @@ const API = {
   photon: 'https://photon.komoot.io',
   nominatim: 'https://nominatim.openstreetmap.org',
   valhalla: 'https://valhalla1.openstreetmap.de',
+  osrm: 'https://routing.openstreetmap.de',
   motis: 'https://api.transitous.org/api',
   wikidata: 'https://query.wikidata.org/sparql',
   wd: 'https://www.wikidata.org/w/api.php',
@@ -99,18 +100,23 @@ async function get(url, opt = {}, ms = 25000) {
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
   return r.json();
 }
-// Сервер маршрутов пускает примерно один запрос в секунду с одного адреса, поэтому запросы идут по очереди
-let vTail = Promise.resolve(), vNext = 0;
-function valhalla(path, body, tries = 3) {
-  const job = vTail.then(async () => {
+// Серверы маршрутов пускают один запрос в секунду с одного адреса, поэтому к каждому своя очередь
+const lines_ = {};
+function queued(host, url, tries = 2) {
+  const q = lines_[host] ??= { tail:Promise.resolve(), next:0 };
+  const job = q.tail.then(async () => {
     for (let k = 1; ; k++) {
-      await new Promise(r => setTimeout(r, Math.max(0, vNext - Date.now())));
-      try { const j = await get(`${API.valhalla}/${path}?json=` + encodeURIComponent(JSON.stringify(body)), {}, 15000); vNext = Date.now() + 1100; return j; }
-      catch (e) { const noRoute = e.status === 400; vNext = Date.now() + (noRoute ? 1100 : 2500 * k); if (noRoute || k >= tries) throw e; }
+      await new Promise(r => setTimeout(r, Math.max(0, q.next - Date.now())));
+      try { const j = await get(url, {}, 15000); q.next = Date.now() + 1100; return j; }
+      catch (e) { const noRoute = e.status === 400; q.next = Date.now() + (noRoute ? 1100 : 2500); if (noRoute || k >= tries) throw e; }
     }
   });
-  vTail = job.catch(() => {}); return job;
+  q.tail = job.catch(() => {}); return job;
 }
+const valhalla = (path, body) => queued('v', `${API.valhalla}/${path}?json=` + encodeURIComponent(JSON.stringify(body)));
+const OSRM = { car:'routed-car', bike:'routed-bike', walk:'routed-foot' };
+const osrm = (path, pts, o) => queued('o', `${API.osrm}/${OSRM[st.mode] || 'routed-car'}/${path}/v1/driving/${pts.map(p => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join(';')}?` + new URLSearchParams(o));
+const calmCar = () => st.calm && ['car','moto','truck'].includes(st.mode);
 const qs = o => new URLSearchParams(o).toString();
 const wlang = () => lang === 'sr' ? 'sr' : lang;
 
@@ -187,7 +193,7 @@ function costing(mode) {
   if (st.calm && ['auto','motorcycle','truck'].includes(c)) o[c] = { use_highways:.05 };
   return { costing:c, ...(Object.keys(o).length ? { costing_options:o } : {}) };
 }
-async function road(points, fast) {
+async function roadValhalla(points, fast) {
   const body = { locations:points.map(p => ({ lon:p[0], lat:p[1] })), ...(fast ? { costing:MODES[st.mode].c } : costing(st.mode)), units:'kilometers', directions_options:{ units:'kilometers' } };
   const j = await valhalla('route', body);
   const line = [], steps = [], legs = [];
@@ -197,7 +203,31 @@ async function road(points, fast) {
     legs.push({ time:L.summary.time, dist:L.summary.length * 1000 });
   }
   const cum = cumul(line);
-  return { line, cum, steps, legs, time:j.trip.summary.time, dist:j.trip.summary.length * 1000 };
+  return { src:'v', line, cum, steps, legs, time:j.trip.summary.time, dist:j.trip.summary.length * 1000 };
+}
+function osrmType(s) {
+  const m = s.maneuver, d = m.modifier || 'straight', side = (r, l, c) => d.includes('right') ? r : d.includes('left') ? l : c;
+  if (m.type === 'depart') return 1; if (m.type === 'arrive') return 4; if (s.mode === 'ferry') return 28;
+  if (m.type === 'merge') return 25; if (/^(roundabout|rotary)$/.test(m.type)) return 26; if (/exit/.test(m.type)) return 0;
+  if (/ramp/.test(m.type)) return side(18, 19, 17); if (m.type === 'fork') return side(23, 24, 22);
+  if (d === 'straight') return m.type === 'turn' ? 8 : 0;
+  return { uturn:12, 'sharp right':11, right:10, 'slight right':9, 'slight left':16, left:15, 'sharp left':14 }[d];
+}
+async function roadOSRM(points) {
+  const j = await osrm('route', points, { overview:'false', geometries:'polyline6', steps:'true' }), r = j.routes[0], line = [], steps = [], legs = [];
+  r.legs.forEach((L, k) => {
+    for (const s of L.steps) { const g = decode(s.geometry), i = Math.max(0, line.length - 1), type = osrmType(s); line.push(...(line.length ? g.slice(1) : g));
+      if (type && !(k && type === 1)) steps.push({ i:type === 4 ? line.length - 1 : i, type, n:s.maneuver.exit, street:[s.name, s.ref].filter(Boolean).join(' / ') }); }
+    legs.push({ time:L.duration, dist:L.distance });
+  });
+  return { src:'o', line, cum:cumul(line), steps, legs, time:r.duration, dist:r.distance };
+}
+// Основной сервер зависит от транспорта, второй подстраховывает там, где дороги те же
+async function road(points, fast) {
+  const src = !fast && st.direct?.src, own = OSRM[st.mode] && !calmCar();
+  const order = src ? [src] : own ? ['o','v'] : st.mode === 'car' || st.mode === 'moto' ? (st.calm ? ['v'] : ['v','o']) : ['v'];
+  let err; for (const x of order) try { return x === 'o' ? await roadOSRM(points) : await roadValhalla(points, fast); } catch (e) { err = e; if (e.status === 400 && order.length === 1) break; }
+  throw err;
 }
 async function transitLeg(a, b, when) {
   const j = await get(`${API.motis}/v5/plan?` + qs({ fromPlace:`${a[1]},${a[0]}`, toPlace:`${b[1]},${b[0]}`, time:when.toISOString(), numItineraries:3, language:lang }), {}, 40000);
@@ -283,6 +313,12 @@ const rank = x => x.score / Math.pow(x.detour / 60 + 12, .45) * (x.atEnd ? .7 : 
 async function exactDetours() {
   // Матрица сервера не считает пары дальше ~70 км, поэтому меряем заезд между двумя соседними опорными точками маршрута
   if (st.mode === 'transit') return;
+  if (st.direct.src === 'o') { // одна таблица сразу считает все заезды
+    const c = st.cands.filter(x => !x.atEnd).slice(0, 45); if (!c.length) return; const last = c.length + 1;
+    try { const d = (await osrm('table', [st.from.p, ...c.map(x => x.p), st.to.p], { annotations:'duration' })).durations;
+      c.forEach((x, i) => { const u = d[0][i+1], v = d[i+1][last]; if (u != null && v != null) { x.detour = Math.max(0, u + v - d[0][last]); x.exact = true; } }); } catch (e) { console.warn('table', e.message); }
+    return;
+  }
   const D = st.direct, total = D.cum.at(-1), n = Math.max(1, Math.round(total / Math.min(20000, total / 3))), A = sample(D.line, D.cum, total / n), g = total / (A.length - 1), run = st.busy;
   const groups = new Map(); // не больше четырёх запросов: участки с самыми интересными местами
   for (const x of st.cands.filter(x => !x.atEnd)) { const k = Math.min(A.length - 2, Math.floor(x.at / g)); if (!groups.has(k)) { if (groups.size >= 4) continue; groups.set(k, []); } if (groups.get(k).length < 9) groups.get(k).push(x); }
@@ -290,7 +326,7 @@ async function exactDetours() {
   for (const [k, xs] of groups) {
     if (run !== st.busy) return;
     const c = xs.map(x => L(x.p)), body = { sources:[L(A[Math.max(0, k - 1)]), ...c], targets:[L(A[Math.min(A.length - 1, k + 2)]), ...c], ...costing(st.mode) };
-    try { const m = (await valhalla('sources_to_targets', body, 2)).sources_to_targets, base = m[0][0].time; if (base == null) continue;
+    try { const m = (await valhalla('sources_to_targets', body)).sources_to_targets, base = m[0][0].time; if (base == null) continue;
       xs.forEach((x, i) => { const u = m[0][i+1].time, v = m[i+1][0].time; if (u != null && v != null) { x.detour = Math.max(0, u + v - base); x.exact = true; } });
     } catch (e) { console.warn('matrix', e.message); }
   }
@@ -315,7 +351,7 @@ async function build(fresh = true) {
   if (!st.from || !st.to) { status(t('ePoint'), true); $(st.from ? '#to' : '#from').focus(); return; }
   if (fresh) clearTrip(); const run = ++st.busy, alive = () => run === st.busy; $('#build').disabled = true;
   try {
-    if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, st.to.p], true); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line); }
+    if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, st.to.p]); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line); }
     status(t('sPlaces'));
     try { const c = await findPlaces(); if (!alive()) return; st.cands = c; } catch { if (!alive()) return; render(); status(t('eSearch'), true); return; }
     status(t('sPick')); await exactDetours(); if (!alive()) return;
@@ -331,7 +367,6 @@ async function build(fresh = true) {
       const one = await route([st.from.p, s.p, st.to.p]).catch(() => null); if (!alive()) return;
       if (one && one.time - st.direct.time <= st.budget * 60 * 1.05) { stops = [s]; trip = one; break; }
     }
-    if (!trip && st.calm && !stops.length) { try { trip = await route([st.from.p, st.to.p]); } catch {} if (!alive()) return; }
     st.stops = stops; st.trip = trip || st.direct; stops.forEach(s => st.used.add(s.id));
     status(stops.length ? '' : t(busy ? 'eBusy' : 'eNoPlaces'), busy); render(); showTrip();
   } catch (e) { console.warn(e); if (alive()) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
