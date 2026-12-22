@@ -49,6 +49,31 @@ const CLS = {
 };
 const catOf = {}; for (const c in CLS) for (const q of CLS[c]) catOf[q] ??= c;
 
+/* ---------- Telegram и геопозиция ---------- */
+const TG = window.Telegram?.WebApp?.initData !== undefined && /^(?!unknown)/.test(Telegram.WebApp.platform || 'unknown') ? Telegram.WebApp : null;
+const tgLM = TG?.isVersionAtLeast?.('8.0') ? TG.LocationManager : null;
+let tgReady;
+// В приложении Telegram геопозицию даёт его LocationManager, в браузере — обычный navigator.geolocation
+const tgLoc = async () => {
+  await (tgReady ??= new Promise(r => { if (tgLM.isInited) r(); else tgLM.init(r); setTimeout(r, 4000); }));
+  if (!tgLM.isLocationAvailable) throw { code:2 };
+  return new Promise((ok, no) => { const x = setTimeout(() => no({ code:3 }), 20000);
+    tgLM.getLocation(d => { clearTimeout(x); d ? ok({ timestamp:Date.now(), coords:{ longitude:d.longitude, latitude:d.latitude, speed:d.speed, accuracy:d.horizontal_accuracy ?? 30 } }) : no({ code:1 }); }); });
+};
+const geo = {
+  get:o => tgLM ? tgLoc() : new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, o) : no({ code:2 })),
+  watch(ok, no, o) {
+    if (!tgLM) return navigator.geolocation ? { id:navigator.geolocation.watchPosition(ok, no, o) } : (no({ code:2 }), {});
+    const w = { on:true }; (async () => { while (w.on) { try { const p = await tgLoc(); if (w.on) ok(p); } catch (e) { if (w.on) no(e); if (e.code === 1) return; } await new Promise(r => setTimeout(r, 2000)); } })(); return w;
+  },
+  clear(w) { if (!w) return; w.on = false; if (w.id != null) navigator.geolocation.clearWatch(w.id); },
+};
+if (TG) {
+  TG.ready(); TG.expand(); document.documentElement.style.colorScheme = TG.colorScheme === 'dark' ? 'dark' : 'light';
+  if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes(); // иначе движение карты вниз закрывает окно
+  document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a) { e.preventDefault(); TG.openLink(a.href); } });
+}
+
 const st = { from:null, to:null, mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
 
 /* ---------- геометрия ---------- */
@@ -468,6 +493,7 @@ function drawPins() {
   for (const x of st.cands.slice(0, 40)) if (!on.has(x.id) && !x.mine && !x.bad) pin(x.p, '', x.name, () => openPlace(x));
   for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
   for (const x of st.stops) { const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
+  if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
   if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
 }
 function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); }
@@ -522,7 +548,7 @@ function editPlace(p) {
 }
 function refreshMine() {
   const own = st.mine.filter(m => m.p), has = st.mine.length;
-  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${own.length ? `<div class="grid">${own.map(m => `<div class="cell"><button class="card" data-open="${esc(m.id)}">${pic(m)}<span class="cap">${esc(m.name)}</span><span class="meta">${t(m.cat)}</span></button></div>`).join('')}</div>` : ''}<p class="small">${t('localnote')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button>${has ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label></div>`;
+  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${own.length ? `<div class="grid">${own.map(m => `<div class="cell"><button class="card" data-open="${esc(m.id)}">${pic(m)}<span class="cap">${esc(m.name)}</span><span class="meta">${t(m.cat)}</span></button></div>`).join('')}</div>` : ''}<p class="small">${t('localnote')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button>${has && !TG ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label></div>`;
   $('#m-add').onclick = startAdd; if ($('#m-exp')) $('#m-exp').onclick = exportMine; $('#m-imp').onchange = e => importMine(e.target.files[0]);
   if (st.direct) render(); drawPins();
 }
@@ -546,11 +572,11 @@ const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'
 const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
 function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function startNav(demo) {
-  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; map.resize();
+  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
   const e = document.createElement('div'); e.className = 'me'; me = new maplibregl.Marker({ element:e }).setLngLat(T.line[0]).addTo(map);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
   if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
-  else if (navigator.geolocation) { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = navigator.geolocation.watchPosition(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), () => { $('#turn').textContent = t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
+  else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
 }
 function onPos(p, acc = 0, first) {
   if (!nav) return; const { T } = nav, lo = Math.max(0, nav.last - 5);
@@ -570,8 +596,45 @@ async function reroute(p) {
   if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
   try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
-function stopNav() { if (!nav) return; clearInterval(nav.timer); if (nav.watch != null) navigator.geolocation.clearWatch(nav.watch); nav.wake?.release(); nav = null; me?.remove(); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
+
+/* ---------- парковка ---------- */
+// Пока навигатор открыт, следим за скоростью: ехали, потом полторы минуты стоим или идём — значит, припарковались там, где остановились
+const DRIVE = ['car','moto','scooter','truck'];
+let car = null, tr = null;
+const saveCar = () => { try { car ? localStorage.setItem('car', JSON.stringify(car)) : localStorage.removeItem('car'); } catch {} if (TG?.isVersionAtLeast('6.9')) car ? TG.CloudStorage.setItem('car', JSON.stringify(car)) : TG.CloudStorage.removeItem('car'); paintCar(); drawPins(); };
+function park(p, auto) { const c = car = { p, at:Date.now(), auto:!!auto, addr:'' }; saveCar(); nameAt(p).then(n => { if (car === c && n.sub) { c.addr = n.name; saveCar(); } }); }
+function track() {
+  if (tr) return; tr = { last:null, slow:null, drove:false };
+  tr.id = geo.watch(e => fix([e.coords.longitude, e.coords.latitude], e.coords.speed, e.coords.accuracy, e.timestamp || Date.now()), e => { if (e.code === 1 && tr) { geo.clear(tr.id); tr = null; } }, { enableHighAccuracy:true, maximumAge:2000 });
+}
+setInterval(() => checkParked(Date.now()), 5000);
+function fix(p, speed, acc, now) {
+  dot?.setLngLat(p); const L = tr.last;
+  if (speed == null || speed < 0) { if (L && now - L.now < 3000) return; speed = L && now - L.now < 60000 && acc < 80 ? Math.max(0, hav(p, L.p) - acc / 2) / ((now - L.now) / 1000) : 0; }
+  tr.last = { p, now, acc };
+  if (speed > 6) { if (DRIVE.includes(st.mode)) tr.drove = true; tr.slow = null; if (car?.auto && now - car.at < 9e5) { car = null; saveCar(); } } // снова поехали: это был светофор или пробка
+  else if (speed > 3) tr.slow = null;
+  else if (!tr.slow) tr.slow = { p, now };
+  checkParked(now);
+}
+function checkParked(now) { if (tr?.drove && tr.slow && now - tr.slow.now > 90000) { tr.drove = false; park(tr.slow.p, true); } }
+async function parkHere() {
+  try { const p = await here(); if (tr) tr.drove = false; park(p, false); geoMsg(''); return true; }
+  catch (e) { geoMsg(e.code === 1 ? geoHelp() : t('eGeo')); return false; }
+}
+async function toCar() {
+  const c = car, b = $('#c-go'); if (!c) return; b.disabled = true;
+  try { const p = await here(); geoMsg(''); st.mode = 'walk';
+    $('#from').value = t('myloc'); $('#to').value = t('carParked'); clearTrip(); st.from = { p, name:t('myloc') }; st.to = { p:c.p, name:t('carParked') }; paint();
+    st.direct = st.trip = await road([p, c.p]); render(); showTrip(); startNav(false); }
+  catch (e) { geoMsg(e.code === 1 ? geoHelp() : e.code ? t('eGeo') : t('eBusy')); if ($('#c-go')) $('#c-go').disabled = false; }
+}
+function paintCar() {
+  $('#car').innerHTML = car ? `<div class="box"><b>${t('carParked')}</b><span class="small">${esc([car.addr, new Date(car.at).toLocaleString(lang, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })].filter(Boolean).join(', '))}</span><div class="row"><button class="main" id="c-go">${t('backToCar')}</button><button class="quiet" id="c-del">${t('remove')}</button></div></div>` : `<button class="quiet" id="c-park">${t('parkedHere')}</button>`;
+  if (car) { $('#c-go').onclick = toCar; $('#c-del').onclick = () => { car = null; saveCar(); }; } else $('#c-park').onclick = parkHere;
+}
 
 /* ---------- запуск ---------- */
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -583,26 +646,52 @@ function paint() {
   $('#cats').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cats.has(c)}">${t(c)}</button>`).join('');
   $('#budget').innerHTML = [15, 30, 60, 90, 120, 180, 300].map(m => `<option value="${m}"${m === st.budget ? ' selected' : ''}>${dur(m * 60)}`).join('');
   $('#addplace').innerHTML = icon('plus') + t('mine'); $('#addplace').ariaLabel = t('mine'); $('#whenrow').hidden = st.mode !== 'transit'; $('#calmrow').hidden = !['car','moto','truck'].includes(st.mode);
-  refreshMine(); mapLang();
+  paintCar(); refreshMine(); mapLang();
 }
-const wanted = store.get('lang') || navigator.language.slice(0, 2).replace(/^(hr|bs)$/, 'sr'); lang = LANGS[wanted] ? wanted : 'en';
+const wanted = store.get('lang') || (TG?.initDataUnsafe?.user?.language_code || navigator.language).slice(0, 2).replace(/^(hr|bs)$/, 'sr'); lang = LANGS[wanted] ? wanted : 'en';
 $('#lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang ? ' selected' : ''}>${v}`).join('');
 $('#lang').onchange = e => { lang = e.target.value; store.set('lang', lang); const re = st.direct && st.cands.length; paint(); if (re) build(); };
 $('#loc').innerHTML = icon('loc'); $('#swap').innerHTML = icon('swap');
-$('#loc').onclick = () => { if (!navigator.geolocation) return status(t('eGeo'), true); navigator.geolocation.getCurrentPosition(async p => { const c = [p.coords.longitude, p.coords.latitude], n = await nameAt(c); setPoint('from', n); }, () => status(t('eGeo'), true), { enableHighAccuracy:true, timeout:15000 }); };
+// Геопозиция: спрашиваем сразу при открытии, чтобы маршрут начинался оттуда, где человек находится
+const ask = o => geo.get(o);
+// Свежая точка из слежения быстрее нового запроса, а старая выручает, если новый не ответил
+async function here() {
+  const L = tr?.last; if (L && Date.now() - L.now < 15000 && L.acc < 60) return L.p;
+  try { const g = await ask({ enableHighAccuracy:true, timeout:10000, maximumAge:5000 }); return [g.coords.longitude, g.coords.latitude]; }
+  catch (e) { if (e.code !== 1 && L && Date.now() - L.now < 3e5) return L.p; throw e; }
+}
+let dot = null, locating = false;
+function geoHelp() {
+  if (tgLM) return t('eDenied') + ' ' + t('gTG');
+  const ua = navigator.userAgent, k = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'gIOS' : /Macintosh/.test(ua) && !/Chrome|Firefox/.test(ua) ? 'gSafari' : /Macintosh/.test(ua) ? 'gMac' : '';
+  return t('eDenied') + (k && STR[k][Object.keys(LANGS).indexOf(lang)] ? ' ' + t(k) : '');
+}
+const geoMsg = m => { $('#geomsg').textContent = m; $('#geomsg').hidden = !m; };
+async function locate(auto) {
+  if (locating) return; locating = true; const inp = $('#from'), busy = () => auto && (st.from || inp.value.trim()); inp.placeholder = t('locating');
+  try {
+    let p; try { p = await ask({ timeout:9000, maximumAge:60000 }); } catch (e) { if (e.code === 1) throw e; p = await ask({ enableHighAccuracy:true, timeout:15000 }); }
+    const c = [p.coords.longitude, p.coords.latitude];
+    if (!dot) { const e = document.createElement('div'); e.className = 'me'; dot = new maplibregl.Marker({ element:e }).setLngLat(c).addTo(map); } else dot.setLngLat(c);
+    geoMsg(''); track(); if (busy()) return; status('');
+    const x = { p:c, name:t('myloc'), sub:'' }; setPoint('from', x);
+    nameAt(c).then(n => { if (st.from !== x) return; x.cc = n.cc; if (n.sub) { x.name = `${t('myloc')}, ${n.name}`; inp.value = x.name; if (st.direct) render(); } });
+  } catch (e) { if (!busy()) geoMsg(e.code === 1 ? geoHelp() : t('eGeo')); }
+  finally { locating = false; inp.placeholder = t('ph'); }
+}
+$('#loc').onclick = () => locate(false);
 $('#swap').onclick = () => { const a = st.from, b = st.to; st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); };
 $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; clearTrip(); paint(); };
 $('#cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (st.cats.has(c)) { if (st.cats.size > 1) st.cats.delete(c); } else st.cats.add(c); b.ariaPressed = st.cats.has(c); };
 $('#budget').onchange = e => st.budget = +e.target.value; $('#nstops').onchange = e => st.max = +e.target.value; $('#calm').onchange = e => st.calm = e.target.checked;
 $('#when').onchange = clearTrip;
 $('#form').onsubmit = e => { e.preventDefault(); build(); };
-$('#addplace').onclick = startAdd; $('#navstop').onclick = stopNav;
+$('#addplace').onclick = startAdd; $('#navstop').onclick = stopNav; $('#navpark').onclick = async () => { if (await parkHere()) stopNav(); else $('#turn').textContent = $('#geomsg').textContent; };
 $('#panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open) openPlace(byId(b.dataset.open)); else if (b.dataset.add) addStop(byId(b.dataset.add)); else if (b.dataset.rm) setStops(st.stops.filter(s => s.id !== b.dataset.rm));
   else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); });
+try { car = JSON.parse(localStorage.getItem('car')); if (!Array.isArray(car?.p)) car = null; } catch {}
 setupField('from'); setupField('to'); paint();
 tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
-// Пример для первого открытия: Белград → Златибор
-st.from = { p:[20.4573, 44.8178], name:{ ru:'Белград', sr:'Beograd', zh:'贝尔格莱德', de:'Belgrad', tr:'Belgrad', es:'Belgrado', it:'Belgrado', pt:'Belgrado', ar:'بلغراد', ja:'ベオグラード' }[lang] || 'Belgrade', cc:'RS' };
-st.to = { p:[19.7003, 43.7290], name:{ ru:'Златибор', zh:'兹拉蒂博尔', ar:'زلاتيبور', ja:'ズラティボル' }[lang] || 'Zlatibor', cc:'RS' };
-$('#from').value = st.from.name; $('#to').value = st.to.name; drawPins();
+locate(true);
+if (TG?.isVersionAtLeast('6.9') && !car) TG.CloudStorage.getItem('car', (e, v) => { try { const c = JSON.parse(v); if (!car && Array.isArray(c?.p)) { car = c; paintCar(); drawPins(); } } catch {} });

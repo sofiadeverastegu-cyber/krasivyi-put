@@ -39,6 +39,12 @@ legend,.two span{font-size:14px;color:var(--soft);padding:0;margin-bottom:7px;di
 .main{width:100%;min-height:54px;border-radius:14px;background:var(--hot);color:#fff;font-weight:700;font-size:17px;margin-top:8px}
 .main:disabled{opacity:.6}
 .quiet{min-height:44px;padding:0 16px;border-radius:12px;background:var(--tint);color:var(--pine);font-weight:500}
+#geomsg{font-size:15px;margin:10px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#ffe9e4,#4a1d14)}
+#car .quiet{width:100%;margin-bottom:12px}
+#car .box{background:var(--tint);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+#car .box b{display:block;font-size:18px}
+#car .row{margin:10px 0 0}#car .row .quiet{width:auto;margin:0;background:var(--bg)}
+.pin.car{width:34px;height:34px;border-radius:10px;background:#1a5cff;border:3px solid #fff;color:#fff;font:700 19px/1 "Golos Text",sans-serif;display:grid;place-items:center;z-index:5}
 #status{padding:12px 14px;border-radius:12px;background:var(--tint);margin:14px 0 0}
 #status.bad{background:light-dark(#ffe9e4,#4a1d14)}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 4px}
@@ -95,7 +101,7 @@ body.navon #map{inset:0}
 #nav>div{pointer-events:auto;width:min(560px,100%);border-radius:18px;padding:16px 20px}
 #turn{background:var(--pine);color:var(--onpine);font-size:24px;line-height:1.2;font-weight:700}
 #turn small{display:block;font-size:16px;font-weight:400;margin-top:4px}
-#navbar{background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500;box-shadow:0 6px 24px #0b2a2540}
+#navbar{flex-wrap:wrap}#navbar{background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500;box-shadow:0 6px 24px #0b2a2540}
 #navstop{min-height:46px;padding:0 20px;border-radius:12px;background:var(--hot);color:#fff;font-weight:700}
 @media(max-width:820px){
 #map{inset:0;bottom:52%}
