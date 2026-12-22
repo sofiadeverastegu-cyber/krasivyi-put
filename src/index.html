@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Красивый путь</title>
+<meta name="description" content="Навигатор по Сербии с заездами в красивые места по пути">
+<meta name="theme-color" content="#0c5a4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+<!--CSS-->
+</head>
+<body>
+<main id="map" aria-label="map"></main>
+<aside id="panel">
+  <header><h1 data-t="title"></h1><select id="lang" aria-label="Language"></select></header>
+  <form id="form" autocomplete="off">
+    <div class="ends">
+      <div class="field"><label for="from" data-t="from"></label><input id="from" data-ph="ph"><button type="button" id="loc" class="ico" data-title="myloc"></button><ul class="sug" id="from-s" hidden></ul></div>
+      <div class="field"><label for="to" data-t="to"></label><input id="to" data-ph="ph"><button type="button" id="swap" class="ico" data-title="swap"></button><ul class="sug" id="to-s" hidden></ul></div>
+    </div>
+    <div id="modes" role="radiogroup"></div>
+    <fieldset><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
+    <div class="two">
+      <label><span data-t="extra"></span><select id="budget"></select></label>
+      <label><span data-t="nstops"></span><select id="nstops"><option>1<option>2<option selected>3<option>4<option>5</select></label>
+    </div>
+    <label class="when" id="whenrow" hidden><span data-t="when"></span><input type="datetime-local" id="when" class="name"></label>
+    <label class="check" id="calmrow"><input type="checkbox" id="calm"><span data-t="calm"></span></label>
+    <button id="build" class="main" data-t="build"></button>
+  </form>
+  <p id="status" role="status" hidden></p>
+  <section id="result" hidden></section>
+  <section id="mine"></section>
+  <footer><p data-t="free"></p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener">Valhalla / FOSSGIS</a> · <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> · <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p></footer>
+</aside>
+<button id="addplace" class="float"></button>
+<div id="nav" hidden><div id="turn"></div><div id="navbar"><span id="eta"></span><button id="navstop" data-t="stop"></button></div></div>
+<div id="hint" hidden></div>
+<div id="nomap" role="alert" hidden></div>
+<dialog id="dlg"></dialog>
+<!--JS-->
+</body>
+</html>

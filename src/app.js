@@ -1,0 +1,559 @@
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const API = {
+  style: 'https://tiles.openfreemap.org/styles/liberty',
+  photon: 'https://photon.komoot.io',
+  nominatim: 'https://nominatim.openstreetmap.org',
+  valhalla: 'https://valhalla1.openstreetmap.de',
+  motis: 'https://api.transitous.org/api',
+  wikidata: 'https://query.wikidata.org/sparql',
+  wd: 'https://www.wikidata.org/w/api.php',
+  commons: 'https://commons.wikimedia.org/w/api.php',
+  overpass: 'https://overpass.private.coffee/api/interpreter',
+};
+const I = {
+  car:'<path d="M4 16v-4l2-5h12l2 5v4M4 12h16M3 16h18v2H3z"/><circle cx="7.5" cy="18.5" r="1.8"/><circle cx="16.5" cy="18.5" r="1.8"/>',
+  moto:'<circle cx="5" cy="16" r="3.2"/><circle cx="19" cy="16" r="3.2"/><path d="M5 16l4-6h6l4 6M9 10l3 6h3M14 6h3l2 10"/>',
+  scooter:'<circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 18H15c0-3 1-4 3-4L15 5h-3M5 13h6v5"/>',
+  bike:'<circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16L9 8h6l3.5 8M9 8l3.5 8L15 8M12.5 16h-7M7.5 8H10M15 8l-.6-2.5H17"/>',
+  walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.4-6L10 12l1.5-4.5 3 3 3 1M11.500 7.500L8 9.500V13M12.400 15l3 2 1 4"/>',
+  transit:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l1.500-4M16 21l-1.500-4M8.500 14h.01M15.500 14h.01"/>',
+  truck:'<path d="M2 6h12v11H2zM14 10h4.500L22 13.500V17h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>',
+  nature:'<path d="M2 20L9 7l4 7 2.500-4L22 20z"/>',
+  water:'<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 14c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0"/>',
+  history:'<path d="M4 21V8h3v3h3V8h4v3h3V8h3v13zM10 21v-4a2 2 0 014 0v4"/>',
+  spirit:'<path d="M12 2v5M10 4h4M6 21V13l6-6 6 6v8zM10.500 21v-4h3v4"/>',
+  view:'<circle cx="7" cy="16" r="4"/><circle cx="17" cy="16" r="4"/><path d="M11 15h2M4 13L6.500 5H9v8M20 13l-2.500-8H15v8"/>',
+  odd:'<path d="M12 3l2.600 5.700 6.200.700-4.600 4.200 1.300 6.100L12 16.600 6.500 19.700l1.300-6.100L3.200 9.400l6.200-.7z"/>',
+  loc:'<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  swap:'<path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const MODES = {
+  car:{ c:'auto', kmh:65, r:.42, rmax:35 }, moto:{ c:'motorcycle', kmh:60, r:.42, rmax:35 }, scooter:{ c:'motor_scooter', kmh:38, r:.28, rmax:20 },
+  bike:{ c:'bicycle', kmh:17, r:.12, rmax:10 }, walk:{ c:'pedestrian', kmh:4.8, r:.035, rmax:4 },
+  transit:{ kmh:30, r:.05, rmax:4 }, truck:{ c:'truck', kmh:55, r:.35, rmax:25 },
+};
+const CATS = ['nature','water','history','spirit','view','odd'];
+// Классы Викиданных → категория
+const CLS = {
+  nature:['Q46169','Q179049','Q23790','Q8502','Q150784','Q35509','Q8072','Q35666','Q107679','Q39816','Q167346','Q1107656','Q473972','Q4421','Q22698'],
+  water:['Q34038','Q23397','Q40080','Q124714','Q177380','Q83471','Q131681','Q23442'],
+  history:['Q23413','Q57831','Q16560','Q839954','Q109607','Q92026','Q751876','Q1785071','Q676050'],
+  spirit:['Q44613','Q2977','Q5393308','Q199451','Q845945','Q44539','Q842402','Q1128397','Q32815'],
+  view:['Q6017969','Q1440300','Q39715','Q12518'],
+  odd:['Q38720','Q756102','Q860861','Q4989906','Q12280','Q570116','Q194195','Q12570'],
+};
+const catOf = {}; for (const c in CLS) for (const q of CLS[c]) catOf[q] ??= c;
+
+const st = { from:null, to:null, mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
+
+/* ---------- геометрия ---------- */
+const R = Math.PI / 180;
+function hav(a, b) {
+  const x = Math.sin((b[1]-a[1])*R/2)**2 + Math.cos(a[1]*R)*Math.cos(b[1]*R)*Math.sin((b[0]-a[0])*R/2)**2;
+  return 12742000 * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+function decode(s, prec = 6) {
+  const out = [], f = 10**prec; let i = 0, la = 0, lo = 0;
+  const next = () => { let r = 0, m = 1, b; do { b = s.charCodeAt(i++) - 63; r += (b & 31) * m; m *= 32; } while (b >= 32); return r % 2 ? -(r + 1) / 2 : r / 2; };
+  while (i < s.length) { la += next(); lo += next(); out.push([lo / f, la / f]); }
+  return out;
+}
+const cumul = p => { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i-1] + hav(p[i-1], p[i])); return c; };
+function project(line, cum, p, lo = 0, hi = line.length - 1) {
+  const kx = Math.cos(p[1]*R); let best = { d:Infinity, at:0, i:lo };
+  for (let i = lo; i < hi; i++) {
+    const a = line[i], b = line[i+1], dx = (b[0]-a[0])*kx, dy = b[1]-a[1];
+    const px = (p[0]-a[0])*kx, py = p[1]-a[1], l = dx*dx + dy*dy;
+    const u = l ? Math.max(0, Math.min(1, (px*dx + py*dy) / l)) : 0;
+    const d = Math.hypot(px - u*dx, py - u*dy) * 111320;
+    if (d < best.d) best = { d, i, at: cum[i] + u * (cum[i+1] - cum[i]), pt:[a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1])] };
+  }
+  return best;
+}
+function sample(line, cum, step) {
+  const out = [], total = cum[cum.length-1], n = Math.max(1, Math.ceil(total / step)); let j = 0;
+  for (let k = 0; k <= n; k++) {
+    const d = total * k / n; while (j < cum.length - 2 && cum[j+1] < d) j++;
+    const w = cum[j+1] - cum[j], u = w ? (d - cum[j]) / w : 0;
+    out.push([line[j][0] + u*(line[j+1][0]-line[j][0]), line[j][1] + u*(line[j+1][1]-line[j][1])]);
+  }
+  return out;
+}
+// WGS-84 → GCJ-02: сдвиг координат, обязательный для китайских карт
+function gcj([lon, lat]) {
+  const x = lon - 105, y = lat - 35, P = Math.PI, s = Math.sin, q = Math.sqrt(Math.abs(x));
+  let a = -100 + 2*x + 3*y + .2*y*y + .1*x*y + .2*q + (20*s(6*x*P) + 20*s(2*x*P) + 20*s(y*P) + 40*s(y/3*P) + 160*s(y/12*P) + 320*s(y*P/30)) * 2/3;
+  let o = 300 + x + 2*y + .1*x*x + .1*x*y + .1*q + (20*s(6*x*P) + 20*s(2*x*P) + 20*s(x*P) + 40*s(x/3*P) + 150*s(x/12*P) + 300*s(x/30*P)) * 2/3;
+  const e = .00669342162296594323, m = 1 - e * s(lat*R)**2, r = Math.sqrt(m);
+  a = a*180 / (6378245*(1-e) / (m*r) * P); o = o*180 / (6378245/r * Math.cos(lat*R) * P);
+  return [lon + o, lat + a];
+}
+
+/* ---------- сеть ---------- */
+async function get(url, opt = {}, ms = 25000) {
+  const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+  return r.json();
+}
+const qs = o => new URLSearchParams(o).toString();
+const wlang = () => lang === 'sr' ? 'sr' : lang;
+
+/* ---------- поиск адресов ---------- */
+async function searchWiki(q) {
+  const j = await get(`https://${wlang()}.wikipedia.org/w/api.php?` + qs({ action:'query', format:'json', origin:'*', generator:'prefixsearch', gpssearch:q, gpslimit:6, prop:'coordinates|description', coprop:'country', redirects:1 }), {}, 8000);
+  return Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).filter(p => p.coordinates)
+    .map(p => ({ p:[p.coordinates[0].lon, p.coordinates[0].lat], name:p.title, sub:p.description || '', cc:p.coordinates[0].country }));
+}
+// Встроенный список Сербии: отвечает мгновенно и знает русские, сербские и английские названия
+const TR = Object.fromEntries('абвгдђежзијклљмнњопрстћуфхцчџшйыэюя'.split('').map((c, i) => [c, 'a b v g d dj e z z i j k l lj m n nj o p r s t c u f h c c dz s j i e ju ja'.split(' ')[i]]));
+const norm = x => x.toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ьъ]/g, '').split('').map(c => TR[c] ?? c).join('').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+let rsIndex;
+function searchSerbia(q) {
+  rsIndex ??= SERBIA.map((v, i) => ({ v, i, k:[...new Set(v.slice(2).filter(Boolean).map(norm))] })); const n = norm(q), hit = []; if (!n) return hit;
+  for (const { v, i, k } of rsIndex) { const r = Math.min(...k.map(x => x === n ? 0 : x.startsWith(n) ? 1 : x.includes(' ' + n) ? 2 : 9)); if (r < 9) hit.push({ r, i, v }); }
+  return hit.sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 5).map(({ v }) => { const name = lang === 'ru' ? v[2] || v[4] || v[3] : lang === 'sr' ? v[3] : v[5] || v[3]; return { p:[v[0], v[1]], name, sub:[v[3] !== name && v[3], 'Srbija'].filter(Boolean).join(', '), cc:'RS' }; });
+}
+async function searchPhoton(q) {
+  const c = map.getCenter(), o = { q, limit:6, lat:c.lat.toFixed(3), lon:c.lng.toFixed(3), zoom:7, location_bias_scale:.3 };
+  if (['en','de','fr'].includes(lang)) o.lang = lang;
+  const j = await get(`${API.photon}/api?` + qs(o), {}, 8000);
+  return j.features.map(f => fmtPhoton(f));
+}
+function fmtPhoton(f) {
+  const a = f.properties, street = [a.street, a.housenumber].filter(Boolean).join(' ');
+  const name = a.name || street || a.city || a.country;
+  return { p:f.geometry.coordinates, name, sub:[...new Set([street, a.district, a.city, a.state, a.country])].filter(x => x && x !== name).join(', '), cc:a.countrycode };
+}
+async function searchDeep(q) {
+  const j = await get(`${API.nominatim}/search?` + qs({ q, format:'jsonv2', limit:8, addressdetails:1, 'accept-language':lang }), {}, 12000);
+  return j.map(x => ({ p:[+x.lon, +x.lat], name:x.name || x.display_name.split(',')[0], sub:x.display_name, cc:x.address?.country_code?.toUpperCase() }));
+}
+async function nameAt(p) {
+  try { const o = { lon:p[0], lat:p[1] }; if (['en','de','fr'].includes(lang)) o.lang = lang;
+    const j = await get(`${API.photon}/reverse?` + qs(o), {}, 8000); const r = fmtPhoton(j.features[0]); return { ...r, p }; }
+  catch { return { p, name:`${p[1].toFixed(5)}, ${p[0].toFixed(5)}`, sub:'' }; }
+}
+function setupField(id) {
+  const inp = $('#' + id), box = $(`#${id}-s`); let timer, seq = 0, items = [];
+  const draw = (list, deep) => {
+    items = list;
+    box.innerHTML = list.map((x, i) => `<li><button type="button" data-i="${i}">${esc(x.name)}<small>${esc(x.sub)}</small></button></li>`).join('') + (deep ? `<li><button type="button" data-deep>${esc(t('deeper'))}: «${esc(inp.value)}»</button></li>` : '');
+    box.hidden = !box.innerHTML;
+  };
+  const deep = async () => { const n = ++seq; try { const l = await searchDeep(inp.value); if (n === seq) draw(l); } catch { if (n === seq) { box.hidden = true; status(t('eSearch2'), true); } } };
+  inp.addEventListener('input', () => {
+    st[id] = null; clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
+    const local = searchSerbia(q); if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
+    timer = setTimeout(async () => {
+      const n = ++seq, [w, p] = await Promise.allSettled([searchWiki(q), searchPhoton(q)]);
+      if (n !== seq) return;
+      const list = []; for (const x of [...local, ...(w.value || []).slice(0, 4), ...(p.value || [])]) if (!list.some(y => hav(x.p, y.p) < 1500 && y.name === x.name)) list.push(x);
+      draw(list, true);
+    }, 450);
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') box.hidden = true;
+    if (e.key === 'ArrowDown') { e.preventDefault(); box.querySelector('button')?.focus(); }
+    if (e.key === 'Enter' && !st[id]) { e.preventDefault(); clearTimeout(timer); if (items.length && !box.hidden) setPoint(id, items[0]); else deep(); }
+  });
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if ('deep' in b.dataset) deep(); else setPoint(id, items[b.dataset.i]); });
+  document.addEventListener('pointerdown', e => { if (!inp.parentNode.contains(e.target)) box.hidden = true; });
+}
+function setPoint(id, x) {
+  st[id] = x; $('#' + id).value = x ? x.name : ''; $(`#${id}-s`).hidden = true;
+  clearTrip(); drawPins();
+  if (st.from && st.to) fit([st.from.p, st.to.p]); else if (x) map.flyTo({ center:x.p, zoom:11 });
+}
+
+/* ---------- маршруты ---------- */
+function costing(mode) {
+  const c = MODES[mode].c, o = {};
+  if (st.calm && ['auto','motorcycle','truck'].includes(c)) o[c] = { use_highways:.05 };
+  return { costing:c, ...(Object.keys(o).length ? { costing_options:o } : {}) };
+}
+async function road(points, fast) {
+  const body = { locations:points.map(p => ({ lon:p[0], lat:p[1] })), ...(fast ? { costing:MODES[st.mode].c } : costing(st.mode)), units:'kilometers', directions_options:{ units:'kilometers' } };
+  const j = await get(`${API.valhalla}/route?json=` + encodeURIComponent(JSON.stringify(body)), {}, 40000);
+  const line = [], steps = [], legs = [];
+  for (const L of j.trip.legs) {
+    const off = line.length ? line.length - 1 : 0, s = decode(L.shape); line.push(...(line.length ? s.slice(1) : s));
+    for (const m of L.maneuvers) steps.push({ i:m.begin_shape_index + off, type:m.type, n:m.roundabout_exit_count, street:(m.street_names || []).join(' / ') });
+    legs.push({ time:L.summary.time, dist:L.summary.length * 1000 });
+  }
+  const cum = cumul(line);
+  return { line, cum, steps, legs, time:j.trip.summary.time, dist:j.trip.summary.length * 1000 };
+}
+async function transitLeg(a, b, when) {
+  const j = await get(`${API.motis}/v5/plan?` + qs({ fromPlace:`${a[1]},${a[0]}`, toPlace:`${b[1]},${b[0]}`, time:when.toISOString(), numItineraries:3, language:lang }), {}, 40000);
+  const all = [...(j.itineraries || []), ...(j.direct || [])];
+  if (!all.length) throw new Error('no transit');
+  return all.sort((x, y) => new Date(x.endTime) - new Date(y.endTime))[0];
+}
+async function transit(points) {
+  let when = $('#when').value ? new Date($('#when').value) : new Date(); const start = when, line = [], legs = [], nodes = [points[0], points.at(-1)];
+  for (let i = 0; i < points.length - 1; i++) {
+    const it = await transitLeg(points[i], points[i+1], when), part = [];
+    for (const l of it.legs) { const s = l.legGeometry?.points ? decode(l.legGeometry.points, l.legGeometry.precision ?? 6) : [[l.from.lon,l.from.lat],[l.to.lon,l.to.lat]]; line.push(...s); nodes.push([l.from.lon, l.from.lat], [l.to.lon, l.to.lat]);
+      part.push({ mode:l.mode, name:l.displayName || l.routeShortName || '', head:l.headsign || '', from:l.from.name, to:l.to.name, dep:l.startTime, arr:l.endTime, dur:l.duration }); }
+    legs.push({ time:(new Date(it.endTime) - new Date(it.startTime)) / 1000, parts:part, dep:it.startTime, arr:it.endTime });
+    when = new Date(+new Date(it.endTime) + 3600e3);
+  }
+  const cum = cumul(line);
+  return { line, cum, steps:[], legs, time:(new Date(legs.at(-1).arr) - new Date(legs[0].dep)) / 1000 - 3600 * (legs.length - 1), dist:cum[cum.length-1], transit:true, start, nodes };
+}
+const route = (pts, fast) => st.mode === 'transit' ? transit(pts) : road(pts, fast);
+
+/* ---------- красивые места ---------- */
+const labelLangs = () => lang === 'ru' ? 'ru,sr-ec,sr,en,mul' : lang === 'sr' ? 'sr-el,sr,en,mul' : `${lang},en,sr-el,sr,mul`;
+async function placesWikidata(line, cum, rad) {
+  const step = Math.max(rad * 1.3, cum.at(-1) / 44), pts = sample(line, cum, step), jobs = [];
+  const cls = [...st.cats].flatMap(c => CLS[c]).map(q => 'wd:' + q).join(','), size = 11;
+  for (let i = 0; i < pts.length; i += size) {
+    const v = pts.slice(i, i + size).map(p => `"Point(${p[0].toFixed(4)} ${p[1].toFixed(4)})"^^geo:wktLiteral`).join(' ');
+    const q = `SELECT ?item ?coord ?img ?cls ?links ?itemLabel WHERE { hint:Query hint:optimizer "None" .
+VALUES ?c { ${v} } SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center ?c ; wikibase:radius "${(rad/1000).toFixed(1)}" . }
+?item wdt:P18 ?img . ?item wdt:P31 ?cls . FILTER(?cls IN (${cls})) ?item wikibase:sitelinks ?links .
+SERVICE wikibase:label { bd:serviceParam wikibase:language "${labelLangs()}" } } LIMIT 900`;
+    jobs.push(() => get(API.wikidata, { method:'POST', headers:{ Accept:'application/sparql-results+json', 'Content-Type':'application/x-www-form-urlencoded' }, body:'query=' + encodeURIComponent(q) }, 45000));
+  }
+  const res = await pool(jobs, 3), bad = jobs.map((_, i) => i).filter(i => !res[i].ok);
+  if (bad.length) { await new Promise(r => setTimeout(r, 3000)); (await pool(bad.map(i => jobs[i]), 2)).forEach((r, k) => res[bad[k]] = r); }
+  if (!res.some(r => r.ok)) throw new Error('wikidata');
+  return res.flatMap(r => r.ok ? r.v.results.bindings : []).map(b => {
+    const id = b.item.value.split('/').pop(), m = b.coord.value.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/); if (!m) return;
+    const name = b.itemLabel?.value; if (!name || name === id) return;
+    return { id, p:[+m[1], +m[2]], name, cat:catOf[b.cls.value.split('/').pop()] || 'odd', img:decodeURIComponent(b.img.value.split('/').pop()), links:+b.links.value };
+  }).filter(Boolean);
+}
+async function placesOSM(line, cum, rad) {
+  const pts = sample(line, cum, Math.max(rad, cum.at(-1) / 60)).map(p => `${p[1].toFixed(4)},${p[0].toFixed(4)}`).join(','), a = `(around:${Math.round(rad)},${pts})`;
+  const w = { view:[`node${a}[tourism=viewpoint][name];`], water:[`node${a}[waterway=waterfall][name];`, `node${a}[natural~"^(hot_spring|geyser)$"][name];`],
+    nature:[`node${a}[natural~"^(cave_entrance|arch|rock)$"][name][wikidata];`], history:[`nwr${a}[historic~"^(castle|fort|ruins)$"][name];`], spirit:[`nwr${a}[historic=monastery][name];`],
+    odd:[`nwr${a}[tourism=attraction][name];`, `node${a}[tourism=artwork][name][wikidata];`] };
+  const q = `[out:json][timeout:40];(${[...st.cats].flatMap(c => w[c]).join('')});out center tags 300;`;
+  const j = await get(API.overpass, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:'data=' + encodeURIComponent(q) }, 45000);
+  return j.elements.map(e => { const g = e.tags, c = e.center || e; if (c.lat == null) return;
+    const cat = g.tourism === 'viewpoint' ? 'view' : g.waterway || /spring|geyser/.test(g.natural) ? 'water' : g.natural ? 'nature' : g.historic === 'monastery' ? 'spirit' : g.historic && !g.tourism ? 'history' : 'odd';
+    return { id:e.type[0] + e.id, wd:g.wikidata, p:[c.lon, c.lat], name:g['name:' + (lang === 'sr' ? 'sr-Latn' : lang)] || g['name:en'] && lang !== 'sr' && g['name:en'] || g.name, cat, links:g.wikidata || g.wikipedia ? 2 : 0,
+      img:/^File:/.test(g.wikimedia_commons || '') ? g.wikimedia_commons.slice(5) : null };
+  }).filter(Boolean);
+}
+async function pool(jobs, n) {
+  const out = []; let i = 0;
+  await Promise.all(Array.from({ length:n }, async () => { while (i < jobs.length) { const k = i++; try { out[k] = { ok:true, v:await jobs[k]() }; } catch (e) { out[k] = { ok:false, e }; } } }));
+  return out;
+}
+const minePlaces = () => st.mine.filter(m => m.p).map(m => ({ id:m.id, p:m.p, name:m.name, cat:m.cat, mine:true, links:30, note:m.note }));
+async function findPlaces() {
+  const D = st.direct, m = MODES[st.mode], rad = Math.min(m.rmax, Math.max(m.r * st.budget, st.mode === 'walk' ? .5 : 1.5)) * 1000;
+  const [w, o] = await Promise.allSettled([placesWikidata(D.line, D.cum, rad), placesOSM(D.line, D.cum, rad)]);
+  if (w.status === 'rejected' && o.status === 'rejected' && !st.mine.length) throw new Error('places');
+  const all = [...minePlaces().filter(x => st.cats.has(x.cat)), ...(w.value || []), ...(o.value || [])], out = [], seen = new Set();
+  const A = st.from.p, B = st.to.p, edge = Math.min(8000, D.dist * .12);
+  for (const x of all) {
+    if (seen.has(x.id) || seen.has(x.wd) || out.some(y => hav(x.p, y.p) < 150 || (y.name === x.name && hav(x.p, y.p) < 3000))) continue;
+    seen.add(x.id); const pr = project(D.line, D.cum, x.p); if (pr.d > rad * 1.15) continue;
+    x.at = pr.at; x.off = pr.d; x.atEnd = hav(x.p, A) < edge || hav(x.p, B) < edge;
+    if (st.mode === 'transit') { // от автобуса идём пешком, поэтому важна близость к остановке, где всё равно выходить
+      if (hav(x.p, A) < 250 || hav(x.p, B) < 250) continue; x.atEnd = false; const w = Math.min(...D.nodes.map(n => hav(n, x.p))); if (w > 2500 && pr.d > 1500) continue; x.walk = w; }
+    x.detour = st.mode === 'transit' ? Math.min(x.walk * 2 * 1.3 / 1.33, pr.d * 2.6 / 1.33 + 1500) : pr.d * 2 * 1.4 / (m.kmh / 3.6);
+    x.score = Math.log2((x.links || 0) + 1) + (x.img ? 2.5 : 0) + (x.mine ? 4 : 0) + ({ nature:1.2, water:1.4, view:2, spirit:.3, odd:.2, history:.6 }[x.cat]);
+    out.push(x);
+  }
+  out.sort((a, b) => rank(b) - rank(a));
+  return out.slice(0, 90);
+}
+const rank = x => x.score / Math.pow(x.detour / 60 + 12, .45) * (x.atEnd ? .7 : 1);
+async function exactDetours() {
+  // Матрица сервера не считает пары дальше ~70 км, поэтому меряем заезд между двумя соседними опорными точками маршрута
+  if (st.mode === 'transit') return;
+  const D = st.direct, total = D.cum.at(-1), gap = Math.min(28000, total / 3), n = Math.max(1, Math.round(total / gap)), anchors = sample(D.line, D.cum, total / n), g = total / (anchors.length - 1);
+  const groups = new Map(), best = st.cands.filter(x => !x.atEnd).slice(0, 45);
+  for (const x of best) { const a = Math.max(0, Math.floor((x.at - g * .3) / g)), b = Math.min(anchors.length - 1, Math.ceil((x.at + g * .3) / g)), k = a + ':' + b; groups.has(k) ? groups.get(k).push(x) : groups.set(k, [x]); }
+  const L = p => ({ lon:p[0], lat:p[1] });
+  await pool([...groups].map(([k, xs]) => async () => {
+    const [a, b] = k.split(':'), A = L(anchors[a]), B = L(anchors[b]), c = xs.map(x => L(x.p));
+    const mx = async (sources, targets) => (await get(`${API.valhalla}/sources_to_targets?json=` + encodeURIComponent(JSON.stringify({ sources, targets, ...costing(st.mode) })))).sources_to_targets;
+    const [to, back] = await Promise.all([mx([A], [B, ...c]), mx(c, [B])]), base = to[0][0].time; if (base == null) return;
+    xs.forEach((x, i) => { const u = to[0][i+1].time, v = back[i][0].time; if (u != null && v != null) { x.detour = Math.max(0, u + v - base); x.exact = true; } });
+  }), 3);
+}
+function pick() {
+  const budget = st.budget * 60, len = st.direct.dist, chosen = []; let used = 0;
+  const list = st.cands.filter(x => !x.bad && !x.atEnd && !st.used.has(x.id) && (x.img || x.mine || x.links)).sort((a, b) => rank(b) - rank(a));
+  for (const x of list) {
+    if (chosen.length >= st.max) break;
+    if (used + x.detour > budget * .92 || chosen.some(y => Math.abs(y.at - x.at) < len * .09)) continue;
+    const same = chosen.filter(y => y.cat === x.cat).length; if (same && st.cats.size > 1 && same >= Math.ceil(st.max / 2)) continue;
+    chosen.push(x); used += x.detour;
+  }
+  return chosen.sort((a, b) => a.at - b.at);
+}
+
+/* ---------- сценарий ---------- */
+function status(msg, bad) { const s = $('#status'); s.hidden = !msg; s.textContent = msg || ''; s.className = bad ? 'bad' : ''; }
+function clearTrip() { st.busy++; st.direct = st.trip = null; st.stops = []; st.cands = []; st.used.clear(); $('#result').hidden = true; $('#build').disabled = false; status(''); setLine('trip', []); setLine('direct', []); drawPins(); }
+async function build(fresh = true) {
+  if (!st.from || !st.to) { status(t('ePoint'), true); $(st.from ? '#to' : '#from').focus(); return; }
+  if (fresh) clearTrip(); const run = ++st.busy, alive = () => run === st.busy; $('#build').disabled = true;
+  try {
+    if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, st.to.p], true); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line); }
+    status(t('sPlaces'));
+    try { const c = await findPlaces(); if (!alive()) return; st.cands = c; } catch { if (!alive()) return; render(); status(t('eSearch'), true); return; }
+    status(t('sPick')); await exactDetours(); if (!alive()) return;
+    let stops = pick(), trip = null;
+    // если реальный маршрут не влез в запас времени, убираем самый дорогой заезд
+    while (stops.length) {
+      try { trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); } catch { trip = null; }
+      if (!alive()) return;
+      if (trip && trip.time - st.direct.time <= st.budget * 60 * 1.05) break;
+      const worst = stops.reduce((a, b) => b.detour > a.detour ? b : a); stops = stops.filter(s => s !== worst); trip = null;
+    }
+    if (!trip && st.mode === 'transit') for (const s of pick().reverse()) { // из-за редких рейсов пробуем каждое место отдельно
+      const one = await route([st.from.p, s.p, st.to.p]).catch(() => null); if (!alive()) return;
+      if (one && one.time - st.direct.time <= st.budget * 60 * 1.05) { stops = [s]; trip = one; break; }
+    }
+    if (!trip && st.calm && !stops.length) { try { trip = await route([st.from.p, st.to.p]); } catch {} if (!alive()) return; }
+    st.stops = stops; st.trip = trip || st.direct; stops.forEach(s => st.used.add(s.id));
+    status(stops.length ? '' : t('eNoPlaces')); render(); showTrip();
+  } catch (e) { console.warn(e); if (alive()) status(t('eNoRoute'), true); }
+  finally { if (alive()) $('#build').disabled = false; }
+}
+async function setStops(stops) {
+  const run = ++st.busy; stops.sort((a, b) => a.at - b.at); status(t('sRoute'));
+  try { const trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); if (run !== st.busy) return; st.stops = stops; st.trip = trip; status(''); render(); showTrip(); }
+  catch { if (run === st.busy) status(t('eNoRoute'), true); }
+}
+const addStop = x => { if (!st.direct || st.stops.includes(x)) return; if (x.at == null) x.at = project(st.direct.line, st.direct.cum, x.p).at; setStops([...st.stops, x]); };
+
+/* ---------- вывод ---------- */
+const dur = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? `${h} ${t('h')} ${m % 60 ? m % 60 + ' ' + t('min') : ''}`.trim() : `${m} ${t('min')}`; };
+const dist = m => m < 1000 ? `${Math.round(m / 10) * 10} ${t('m')}` : `${(m / 1000).toLocaleString(lang, { maximumFractionDigits: m < 10000 ? 1 : 0 })} ${t('km')}`;
+const clock = d => new Date(d).toLocaleTimeString(lang, { hour:'2-digit', minute:'2-digit' });
+const thumb = (f, w = 500) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}`;
+const myMedia = id => st.mine.filter(m => m.id === id || m.of === id).flatMap(m => m.photos || []);
+const photoURL = b => (b._u ??= URL.createObjectURL(b));
+function pic(x, big) {
+  const my = myMedia(x.id)[0]; if (my) return `<img class="pic" src="${photoURL(my)}" alt="">`;
+  return x.img ? `<img class="pic" loading="lazy" src="${esc(thumb(x.img, big ? 960 : 500))}" alt="" data-ph="${x.cat}">` : `<span class="pic no" data-lazy="${esc(x.id)}">${icon(x.cat)}</span>`;
+}
+const plus = x => `+${dur(x.detour)}`;
+const all = () => [...st.cands, ...st.stops, ...minePlaces()];
+const byId = id => all().find(x => x.id === id);
+function legText(l) {
+  if (!l.parts) return `<span class="leg">${dur(l.time)} · ${dist(l.dist)}</span>`;
+  return l.parts.map(p => `<span class="leg">${clock(p.dep)} – ${clock(p.arr)} · <b>${esc(p.mode === 'WALK' ? t('walk') : p.name || p.mode)}</b> ${esc(p.mode === 'WALK' ? dur(p.dur) : `${p.from} → ${p.to}`)}</span>`).join('');
+}
+function render() {
+  const r = $('#result'), D = st.direct, T = st.trip; if (!D) { r.hidden = true; return; }
+  const rest = st.cands.filter(x => !st.stops.includes(x) && !x.bad).slice(0, 24);
+  r.innerHTML = `<div class="sum"><div><span>${t('direct')}</span><b>${dur(D.time)}</b><span>${dist(D.dist)}</span></div>
+<div class="s"><span>${t('scenic')}</span><b>${dur(T.time)}</b><span>${dist(T.dist)}${T !== D ? `, ${T.time >= D.time ? '+' : '−'}${dur(Math.abs(T.time - D.time))}` : ''}</span></div></div>
+<ol class="track"><li>${esc(st.from.name)}${legText(T.legs[0])}</li>${st.stops.map((s, i) => `<li class="st"><button class="card" data-open="${esc(s.id)}">${pic(s)}<span class="cap">${esc(s.name)}</span><span class="meta">${t(s.cat)}</span></button><button class="rm" data-rm="${esc(s.id)}">${t('remove')}</button>${T.legs[i+1] ? legText(T.legs[i+1]) : ''}</li>`).join('')}<li>${esc(st.to.name)}</li></ol>
+${T.transit && st.stops.length ? `<p class="small">${t('stay')}</p>` : ''}
+<div class="row">${T.transit ? '' : `<button class="main" id="go">${t('go')}</button><button class="quiet" id="demo">${t('demo')}</button>`}<button class="quiet" id="other">${st.cands.length ? t('other') : t('again')}</button></div>
+<p class="links"><span>${t('openin')}</span>${extLinks()}</p>
+${rest.length ? `<h2>${t('more')}</h2><div class="grid">${rest.map(x => `<div class="cell"><button class="card" data-open="${esc(x.id)}">${pic(x)}<span class="cap">${esc(x.name)}</span><span class="meta">${t(x.cat)}, ${x.exact ? '' : '≈'}${plus(x)}</span></button><button class="quiet" data-add="${esc(x.id)}">${t('add')}</button></div>`).join('')}</div>` : ''}`;
+  r.hidden = false; lazyPhotos(r);
+}
+function extLinks() {
+  const ll = p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`, F = st.from.p, B = st.to.p, S = st.stops, m = st.mode;
+  const g = 'https://www.google.com/maps/dir/?' + qs({ api:1, origin:ll(F), destination:ll(B), travelmode:{ bike:'bicycling', walk:'walking', transit:'transit' }[m] || 'driving', ...(S.length && m !== 'transit' ? { waypoints:S.map(s => ll(s.p)).join('|') } : {}) });
+  const y = 'https://yandex.com/maps/?' + qs({ rtext:[F, ...S.map(s => s.p), B].map(ll).join('~'), rtt:{ bike:'bc', walk:'pd', transit:'mt' }[m] || 'auto' });
+  let h = `<a href="${esc(g)}" target="_blank" rel="noopener">Google Maps</a><a href="${esc(y)}" target="_blank" rel="noopener">Yandex Maps</a>`;
+  if (/^CN$/i.test(st.from.cc || '') && /^CN$/i.test(st.to.cc || '')) {
+    const c = (p, n) => gcj(p).map(v => v.toFixed(6)).join(',') + ',' + n.replace(/,/g, ' ');
+    h += `<a href="${esc('https://uri.amap.com/navigation?' + qs({ from:c(F, st.from.name), to:c(B, st.to.name), ...(S.length ? { via:c(S[0].p, S[0].name) } : {}), mode:{ bike:'ride', walk:'walk', transit:'bus' }[m] || 'car', callnative:1 }))}" target="_blank" rel="noopener">Amap 高德</a>${S.length > 1 ? `<small>${t('amap1')}</small>` : ''}`;
+  }
+  return h;
+}
+const nearCache = new Map();
+async function nearbyPhoto(x) {
+  if (!nearCache.has(x.id)) nearCache.set(x.id, get(API.commons + '?' + qs({ action:'query', format:'json', origin:'*', generator:'geosearch', ggsprimary:'all', ggsnamespace:6, ggsradius:250, ggslimit:12, ggscoord:`${x.p[1]}|${x.p[0]}`, prop:'imageinfo', iiprop:'mime|size' }), {}, 12000)
+    .then(j => Object.values(j.query?.pages || {}).filter(p => p.imageinfo?.[0].mime === 'image/jpeg' && p.imageinfo[0].width > 900).sort((a, b) => a.index - b.index)[0]?.title.replace(/^[^:]+:/, '') || null).catch(() => null));
+  return nearCache.get(x.id);
+}
+function lazyPhotos(root) {
+  root.querySelectorAll('img[data-ph]').forEach(i => i.addEventListener('error', () => { if (!i.dataset.again) { i.dataset.again = 1; const u = i.src; setTimeout(() => i.src = u + '&r=1', 2500); return; } const s = document.createElement('span'); s.className = 'pic no'; s.innerHTML = icon(i.dataset.ph); i.replaceWith(s); }));
+  const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const x = byId(e.target.dataset.lazy); if (!x) return;
+    const f = await nearbyPhoto(x); if (f && e.target.isConnected) { x.img = f; x.nearImg = true; const d = document.createElement('div'); d.innerHTML = pic(x); lazyPhotos(d); e.target.replaceWith(d.firstChild); } }));
+  root.querySelectorAll('[data-lazy]').forEach(e => io.observe(e));
+}
+
+/* ---------- карта ---------- */
+const map = new maplibregl.Map({ container:'map', style:API.style, center:[20.6, 44.2], zoom:6.4, attributionControl:{ compact:true } });
+map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
+const lines = { direct:[], trip:[] }; let ready = false, pins = [], me = null;
+const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
+function setLine(k, c) { lines[k] = c; if (ready) map.getSource(k).setData(gj(c)); }
+map.on('load', () => {
+  for (const k of ['direct','trip']) map.addSource(k, { type:'geojson', data:gj(lines[k]) });
+  const j = { 'line-cap':'round', 'line-join':'round' };
+  map.addLayer({ id:'direct', type:'line', source:'direct', layout:j, paint:{ 'line-color':'#5d7873', 'line-width':4, 'line-dasharray':[1, 1.8] } });
+  map.addLayer({ id:'trip0', type:'line', source:'trip', layout:j, paint:{ 'line-color':'#fff', 'line-width':10 } });
+  map.addLayer({ id:'trip', type:'line', source:'trip', layout:j, paint:{ 'line-color':'#f0452b', 'line-width':6 } });
+  ready = true; mapLang();
+  if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+});
+// Просмотр файла внутри других приложений закрывает доступ к сети: объясняем, а не показываем пустую карту
+map.on('error', e => { if (ready || !/styles\/liberty/.test(e.error?.message + e.error?.url)) return; const n = $('#nomap'); n.textContent = t('eNoMap'); n.hidden = false; });
+function mapLang() {
+  if (!ready) return; const k = lang === 'sr' ? 'name:sr-Latn' : 'name:' + lang;
+  for (const l of map.getStyle().layers) if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] || '').includes('name'))
+    map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', k], ['get', 'name:' + lang], ['get', 'name_' + lang], ['get', 'name']]);
+}
+function fit(c) { const b = c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])); map.fitBounds(b, { padding:Math.min(70, innerWidth / 8), maxZoom:14 }); }
+function pin(p, cls, title, onclick, bg) {
+  const e = document.createElement(onclick ? 'button' : 'div'); e.className = 'pin ' + cls; if (title) { e.title = title; e.ariaLabel = title; }
+  if (bg) e.style.backgroundImage = `url("${bg.replace(/["\\]/g, encodeURIComponent)}")`;
+  if (onclick) e.addEventListener('click', ev => { ev.stopPropagation(); onclick(); });
+  pins.push(new maplibregl.Marker({ element:e }).setLngLat(p).addTo(map));
+}
+function drawPins() {
+  pins.forEach(m => m.remove()); pins = [];
+  const on = new Set(st.stops.map(s => s.id));
+  for (const x of st.cands.slice(0, 40)) if (!on.has(x.id) && !x.mine && !x.bad) pin(x.p, '', x.name, () => openPlace(x));
+  for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
+  for (const x of st.stops) { const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
+  if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
+}
+function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); }
+map.on('click', async e => { if (!st.adding) return; const p = [e.lngLat.lng, e.lngLat.lat]; endAdd(); editPlace(p); });
+
+/* ---------- карточка места ---------- */
+const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+function openPlace(x) {
+  const my = myMedia(x.id), own = st.mine.find(m => m.id === x.id), inTrip = st.stops.some(s => s.id === x.id);
+  dlg.innerHTML = `${x.img && !my.length ? `<img class="hero" src="${esc(thumb(x.img, 960))}" alt="">` : ''}${my.length ? `<img class="hero" src="${photoURL(my[0])}" alt="">` : ''}
+<div class="body"><h2>${esc(x.name)}</h2><p class="small">${t(x.cat)}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
+${my.length ? `<div class="thumbs">${my.map(b => `<img src="${photoURL(b)}" alt="">`).join('')}</div>` : ''}
+${x.img ? `<p class="small">${x.nearImg ? t('near') + '. ' : ''}<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.img)}" target="_blank" rel="noopener">${t('source')}: Wikimedia Commons</a></p>` : ''}
+<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label>${own ? `<button class="quiet" id="d-del">${t('del')}</button>` : ''}<button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
+  dlg.showModal(); $('#d-close').onclick = () => dlg.close();
+  if ($('#d-add')) $('#d-add').onclick = () => { dlg.close(); inTrip ? setStops(st.stops.filter(s => s.id !== x.id)) : addStop(x); };
+  $('#d-photo').onchange = async e => { const ph = await shrinkAll(e.target.files); if (!ph.length) return; if (own) { own.photos.push(...ph); await put(own); } else await put({ id:'u' + uid(), of:x.id, photos:ph }); refreshMine(); openAgain(x); };
+  if (own) $('#d-del').onclick = async () => { await drop(own.id); st.cands = st.cands.filter(c => c.id !== own.id); dlg.close(); refreshMine(); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); };
+  about(x);
+}
+const openAgain = x => { dlg.close(); openPlace(x); };
+async function about(x) {
+  const q = /^Q\d+$/.test(x.id) ? x.id : x.wd; if (!/^Q\d+$/.test(q || '')) return;
+  try {
+    const j = await get(API.wd + '?' + qs({ action:'wbgetentities', format:'json', origin:'*', ids:q, props:'sitelinks' }), {}, 12000), s = j.entities[q].sitelinks;
+    const key = [wlang() + 'wiki', 'enwiki', 'srwiki', 'zhwiki'].find(k => s[k]) || Object.keys(s).find(k => /^[a-z]{2,3}wiki$/.test(k)); if (!key) return;
+    const L = key.slice(0, -4), title = s[key].title, base = `https://${L}.wikipedia.org`;
+    const e = await get(`${base}/w/api.php?` + qs({ action:'query', format:'json', origin:'*', prop:'extracts', exintro:1, explaintext:1, exsentences:4, redirects:1, titles:title }), {}, 12000);
+    const el = $('#about'); if (!el || !dlg.open || $('#dlg h2').textContent !== x.name) return;
+    el.textContent = Object.values(e.query.pages)[0].extract?.trim() || ''; const a = document.createElement('a'); a.href = `${base}/wiki/${encodeURIComponent(title)}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('read'); el.append(' ', a);
+  } catch {}
+}
+
+/* ---------- свои места и фото (IndexedDB) ---------- */
+const dbp = new Promise((ok, no) => { try { const r = indexedDB.open('scenic', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath:'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); dbp.catch(() => {});
+const tx = async (mode, f) => { const db = await dbp; return new Promise((ok, no) => { const x = db.transaction('p', mode), r = f(x.objectStore('p')); x.oncomplete = () => ok(r.result); x.onerror = () => no(x.error); }); };
+async function put(o) { const c = { ...o, photos:(o.photos || []).map(b => new Blob([b], { type:b.type })) }; await tx('readwrite', s => s.put(c)); const i = st.mine.findIndex(m => m.id === o.id); if (i < 0) st.mine.push(o); else st.mine[i] = o; }
+async function drop(id) { await tx('readwrite', s => s.delete(id)); st.mine = st.mine.filter(m => m.id !== id); }
+async function shrinkAll(files) {
+  const out = []; for (const f of files) try { const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .84))); } catch {}
+  return out;
+}
+function startAdd() { st.adding = true; const h = $('#hint'); h.innerHTML = `${t('tapmap')} <button>${t('cancel')}</button>`; h.hidden = false; h.querySelector('button').onclick = endAdd; map.getCanvas().style.cursor = 'crosshair'; }
+function endAdd() { st.adding = false; $('#hint').hidden = true; map.getCanvas().style.cursor = ''; }
+function editPlace(p) {
+  let ph = [];
+  dlg.innerHTML = `<form class="body" id="pf"><h2>${t('mine')}</h2><label>${t('name')}<input class="name" id="p-name" required maxlength="90"></label><label>${t('want')}<select id="p-cat">${CATS.map(c => `<option value="${c}">${t(c)}`).join('')}</select></label><label>${t('note')}<textarea id="p-note" maxlength="1200"></textarea></label>
+<label class="quiet file">${t('addphoto')}<input type="file" id="p-photo" accept="image/*" multiple></label><div class="thumbs" id="p-th"></div><p class="small">${t('localnote')}</p><div class="row"><button class="main">${t('save')}</button><button type="button" class="quiet" id="p-x">${t('cancel')}</button></div></form>`;
+  dlg.showModal(); $('#p-x').onclick = () => dlg.close();
+  $('#p-photo').onchange = async e => { ph.push(...await shrinkAll(e.target.files)); $('#p-th').innerHTML = ph.map(b => `<img src="${photoURL(b)}" alt="">`).join(''); };
+  $('#pf').onsubmit = async e => { e.preventDefault(); const o = { id:'u' + uid(), p, name:$('#p-name').value.trim(), cat:$('#p-cat').value, note:$('#p-note').value.trim(), photos:ph }; if (!o.name) return; try { await put(o); } catch { st.mine.push(o); } dlg.close(); refreshMine(); };
+}
+function refreshMine() {
+  const own = st.mine.filter(m => m.p), has = st.mine.length;
+  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${own.length ? `<div class="grid">${own.map(m => `<div class="cell"><button class="card" data-open="${esc(m.id)}">${pic(m)}<span class="cap">${esc(m.name)}</span><span class="meta">${t(m.cat)}</span></button></div>`).join('')}</div>` : ''}<p class="small">${t('localnote')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button>${has ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label></div>`;
+  $('#m-add').onclick = startAdd; if ($('#m-exp')) $('#m-exp').onclick = exportMine; $('#m-imp').onchange = e => importMine(e.target.files[0]);
+  if (st.direct) render(); drawPins();
+}
+const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function exportMine() {
+  const d = []; for (const m of st.mine) d.push({ ...m, photos:await Promise.all((m.photos || []).map(toData)) });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ scenic:1, places:d })], { type:'application/json' })); a.download = 'scenic-places.json'; a.click();
+}
+async function importMine(f) {
+  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.places)) throw 0;
+    for (const m of j.places) { if (typeof m.id !== 'string' || !(m.of || (Array.isArray(m.p) && m.p.length === 2 && m.p.every(Number.isFinite)))) continue; const photos = [];
+      for (const s of m.photos || []) if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s)) photos.push(new Blob([Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))], { type:'image/jpeg' }));
+      await put({ id:m.id, of:m.of && String(m.of), p:m.p, name:String(m.name || ''), cat:CATS.includes(m.cat) ? m.cat : 'odd', note:String(m.note || ''), photos }); }
+    refreshMine();
+  } catch { status('JSON?', true); }
+}
+
+/* ---------- ведение по маршруту ---------- */
+let nav = null;
+const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'t_arrive',7:'t_cont',8:'t_cont',9:'t_sr',10:'t_r',11:'t_hr',12:'t_u',13:'t_u',14:'t_hl',15:'t_l',16:'t_sl',17:'t_cont',18:'t_xr',19:'t_xl',20:'t_xr',21:'t_xl',22:'t_cont',23:'t_kr',24:'t_kl',25:'t_merge',26:'t_ring',27:'t_cont',28:'t_ferry',29:'t_cont',37:'t_merge',38:'t_merge' };
+const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
+function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+function startNav(demo) {
+  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; map.resize();
+  const e = document.createElement('div'); e.className = 'me'; me = new maplibregl.Marker({ element:e }).setLngLat(T.line[0]).addTo(map);
+  navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
+  if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
+  else if (navigator.geolocation) { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = navigator.geolocation.watchPosition(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), () => { $('#turn').textContent = t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
+}
+function onPos(p, acc = 0, first) {
+  if (!nav) return; const { T } = nav, lo = Math.max(0, nav.last - 5);
+  let pr = project(T.line, T.cum, p, lo, Math.min(T.line.length - 1, nav.last + 400)); if (pr.d > 80) { const g = project(T.line, T.cum, p); if (g.d < pr.d - 40) pr = g; }
+  me.setLngLat(pr.d < 45 ? pr.pt : p);
+  if (!nav.demo && !first && pr.d > Math.max(70, acc * 1.5)) { if (++nav.off >= 4) reroute(p); } else { nav.off = 0; nav.last = pr.i; }
+  const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
+  nav.left = nav.left.filter(x => !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
+  const end = left < 30;
+  $('#turn').innerHTML = `${end ? '' : `${esc(t('in_'))} ${dist(d)} · `}${esc(end ? t('t_arrive') : turnText(s))}<small>${esc(end ? st.to.name : s.street || nav.left[0]?.name || st.to.name)}</small>`;
+  const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
+  if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
+  const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
+  if (!nav.held) map.jumpTo({ center:me.getLngLat(), zoom:z });
+}
+async function reroute(p) {
+  if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
+  try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
+}
+function stopNav() { if (!nav) return; clearInterval(nav.timer); if (nav.watch != null) navigator.geolocation.clearWatch(nav.watch); nav.wake?.release(); nav = null; me?.remove(); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
+
+/* ---------- запуск ---------- */
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+function paint() {
+  document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); document.querySelectorAll('input[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
+  document.querySelectorAll('[data-title]').forEach(e => { e.title = t(e.dataset.title); e.ariaLabel = e.title; });
+  $('#modes').innerHTML = Object.keys(MODES).map(m => `<button type="button" role="radio" data-m="${m}" aria-checked="${m === st.mode}">${icon(m)}${t(m)}</button>`).join('');
+  $('#cats').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cats.has(c)}">${t(c)}</button>`).join('');
+  $('#budget').innerHTML = [15, 30, 60, 90, 120, 180, 300].map(m => `<option value="${m}"${m === st.budget ? ' selected' : ''}>${dur(m * 60)}`).join('');
+  $('#addplace').innerHTML = icon('plus') + t('mine'); $('#addplace').ariaLabel = t('mine'); $('#whenrow').hidden = st.mode !== 'transit'; $('#calmrow').hidden = !['car','moto','truck'].includes(st.mode);
+  refreshMine(); mapLang();
+}
+const wanted = store.get('lang') || navigator.language.slice(0, 2).replace(/^(hr|bs)$/, 'sr'); lang = LANGS[wanted] ? wanted : 'en';
+$('#lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang ? ' selected' : ''}>${v}`).join('');
+$('#lang').onchange = e => { lang = e.target.value; store.set('lang', lang); const re = st.direct && st.cands.length; paint(); if (re) build(); };
+$('#loc').innerHTML = icon('loc'); $('#swap').innerHTML = icon('swap');
+$('#loc').onclick = () => { if (!navigator.geolocation) return status(t('eGeo'), true); navigator.geolocation.getCurrentPosition(async p => { const c = [p.coords.longitude, p.coords.latitude], n = await nameAt(c); setPoint('from', n); }, () => status(t('eGeo'), true), { enableHighAccuracy:true, timeout:15000 }); };
+$('#swap').onclick = () => { const a = st.from, b = st.to; st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); };
+$('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; clearTrip(); paint(); };
+$('#cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (st.cats.has(c)) { if (st.cats.size > 1) st.cats.delete(c); } else st.cats.add(c); b.ariaPressed = st.cats.has(c); };
+$('#budget').onchange = e => st.budget = +e.target.value; $('#nstops').onchange = e => st.max = +e.target.value; $('#calm').onchange = e => st.calm = e.target.checked;
+$('#when').onchange = clearTrip;
+$('#form').onsubmit = e => { e.preventDefault(); build(); };
+$('#addplace').onclick = startAdd; $('#navstop').onclick = stopNav;
+$('#panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) openPlace(byId(b.dataset.open)); else if (b.dataset.add) addStop(byId(b.dataset.add)); else if (b.dataset.rm) setStops(st.stops.filter(s => s.id !== b.dataset.rm));
+  else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); });
+setupField('from'); setupField('to'); paint();
+tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
+// Пример для первого открытия: Белград → Златибор
+st.from = { p:[20.4573, 44.8178], name:{ ru:'Белград', sr:'Beograd', zh:'贝尔格莱德', de:'Belgrad', tr:'Belgrad', es:'Belgrado', it:'Belgrado', pt:'Belgrado', ar:'بلغراد', ja:'ベオグラード' }[lang] || 'Belgrade', cc:'RS' };
+st.to = { p:[19.7003, 43.7290], name:{ ru:'Златибор', zh:'兹拉蒂博尔', ar:'زلاتيبور', ja:'ズラティボル' }[lang] || 'Zlatibor', cc:'RS' };
+$('#from').value = st.from.name; $('#to').value = st.to.name; drawPins();
