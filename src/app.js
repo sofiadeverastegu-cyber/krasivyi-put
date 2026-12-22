@@ -99,6 +99,18 @@ async function get(url, opt = {}, ms = 25000) {
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
   return r.json();
 }
+// Сервер маршрутов пускает примерно один запрос в секунду с одного адреса, поэтому запросы идут по очереди
+let vTail = Promise.resolve(), vNext = 0;
+function valhalla(path, body, tries = 3) {
+  const job = vTail.then(async () => {
+    for (let k = 1; ; k++) {
+      await new Promise(r => setTimeout(r, Math.max(0, vNext - Date.now())));
+      try { const j = await get(`${API.valhalla}/${path}?json=` + encodeURIComponent(JSON.stringify(body)), {}, 15000); vNext = Date.now() + 1100; return j; }
+      catch (e) { const noRoute = e.status === 400; vNext = Date.now() + (noRoute ? 1100 : 2500 * k); if (noRoute || k >= tries) throw e; }
+    }
+  });
+  vTail = job.catch(() => {}); return job;
+}
 const qs = o => new URLSearchParams(o).toString();
 const wlang = () => lang === 'sr' ? 'sr' : lang;
 
@@ -177,7 +189,7 @@ function costing(mode) {
 }
 async function road(points, fast) {
   const body = { locations:points.map(p => ({ lon:p[0], lat:p[1] })), ...(fast ? { costing:MODES[st.mode].c } : costing(st.mode)), units:'kilometers', directions_options:{ units:'kilometers' } };
-  const j = await get(`${API.valhalla}/route?json=` + encodeURIComponent(JSON.stringify(body)), {}, 40000);
+  const j = await valhalla('route', body);
   const line = [], steps = [], legs = [];
   for (const L of j.trip.legs) {
     const off = line.length ? line.length - 1 : 0, s = decode(L.shape); line.push(...(line.length ? s.slice(1) : s));
@@ -271,20 +283,22 @@ const rank = x => x.score / Math.pow(x.detour / 60 + 12, .45) * (x.atEnd ? .7 : 
 async function exactDetours() {
   // Матрица сервера не считает пары дальше ~70 км, поэтому меряем заезд между двумя соседними опорными точками маршрута
   if (st.mode === 'transit') return;
-  const D = st.direct, total = D.cum.at(-1), gap = Math.min(28000, total / 3), n = Math.max(1, Math.round(total / gap)), anchors = sample(D.line, D.cum, total / n), g = total / (anchors.length - 1);
-  const groups = new Map(), best = st.cands.filter(x => !x.atEnd).slice(0, 45);
-  for (const x of best) { const a = Math.max(0, Math.floor((x.at - g * .3) / g)), b = Math.min(anchors.length - 1, Math.ceil((x.at + g * .3) / g)), k = a + ':' + b; groups.has(k) ? groups.get(k).push(x) : groups.set(k, [x]); }
+  const D = st.direct, total = D.cum.at(-1), n = Math.max(1, Math.round(total / Math.min(20000, total / 3))), A = sample(D.line, D.cum, total / n), g = total / (A.length - 1), run = st.busy;
+  const groups = new Map(); // не больше четырёх запросов: участки с самыми интересными местами
+  for (const x of st.cands.filter(x => !x.atEnd)) { const k = Math.min(A.length - 2, Math.floor(x.at / g)); if (!groups.has(k)) { if (groups.size >= 4) continue; groups.set(k, []); } if (groups.get(k).length < 9) groups.get(k).push(x); }
   const L = p => ({ lon:p[0], lat:p[1] });
-  await pool([...groups].map(([k, xs]) => async () => {
-    const [a, b] = k.split(':'), A = L(anchors[a]), B = L(anchors[b]), c = xs.map(x => L(x.p));
-    const mx = async (sources, targets) => (await get(`${API.valhalla}/sources_to_targets?json=` + encodeURIComponent(JSON.stringify({ sources, targets, ...costing(st.mode) })))).sources_to_targets;
-    const [to, back] = await Promise.all([mx([A], [B, ...c]), mx(c, [B])]), base = to[0][0].time; if (base == null) return;
-    xs.forEach((x, i) => { const u = to[0][i+1].time, v = back[i][0].time; if (u != null && v != null) { x.detour = Math.max(0, u + v - base); x.exact = true; } });
-  }), 3);
+  for (const [k, xs] of groups) {
+    if (run !== st.busy) return;
+    const c = xs.map(x => L(x.p)), body = { sources:[L(A[Math.max(0, k - 1)]), ...c], targets:[L(A[Math.min(A.length - 1, k + 2)]), ...c], ...costing(st.mode) };
+    try { const m = (await valhalla('sources_to_targets', body, 2)).sources_to_targets, base = m[0][0].time; if (base == null) continue;
+      xs.forEach((x, i) => { const u = m[0][i+1].time, v = m[i+1][0].time; if (u != null && v != null) { x.detour = Math.max(0, u + v - base); x.exact = true; } });
+    } catch (e) { console.warn('matrix', e.message); }
+  }
 }
 function pick() {
   const budget = st.budget * 60, len = st.direct.dist, chosen = []; let used = 0;
-  const list = st.cands.filter(x => !x.bad && !x.atEnd && !st.used.has(x.id) && (x.img || x.mine || x.links)).sort((a, b) => rank(b) - rank(a));
+  const exact = st.cands.some(x => x.exact); // оценке по прямой верим, только если точных данных нет
+  const list = st.cands.filter(x => (x.exact || !exact) && !x.bad && !x.atEnd && !st.used.has(x.id) && (x.img || x.mine || x.links)).sort((a, b) => rank(b) - rank(a));
   for (const x of list) {
     if (chosen.length >= st.max) break;
     if (used + x.detour > budget * .92 || chosen.some(y => Math.abs(y.at - x.at) < len * .09)) continue;
@@ -305,10 +319,10 @@ async function build(fresh = true) {
     status(t('sPlaces'));
     try { const c = await findPlaces(); if (!alive()) return; st.cands = c; } catch { if (!alive()) return; render(); status(t('eSearch'), true); return; }
     status(t('sPick')); await exactDetours(); if (!alive()) return;
-    let stops = pick(), trip = null;
+    let stops = pick(), trip = null, busy = false;
     // если реальный маршрут не влез в запас времени, убираем самый дорогой заезд
     while (stops.length) {
-      try { trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); } catch { trip = null; }
+      try { trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); } catch (e) { trip = null; if (st.mode !== 'transit' && e.status !== 400) { busy = true; stops = []; break; } }
       if (!alive()) return;
       if (trip && trip.time - st.direct.time <= st.budget * 60 * 1.05) break;
       const worst = stops.reduce((a, b) => b.detour > a.detour ? b : a); stops = stops.filter(s => s !== worst); trip = null;
@@ -319,14 +333,14 @@ async function build(fresh = true) {
     }
     if (!trip && st.calm && !stops.length) { try { trip = await route([st.from.p, st.to.p]); } catch {} if (!alive()) return; }
     st.stops = stops; st.trip = trip || st.direct; stops.forEach(s => st.used.add(s.id));
-    status(stops.length ? '' : t('eNoPlaces')); render(); showTrip();
-  } catch (e) { console.warn(e); if (alive()) status(t('eNoRoute'), true); }
+    status(stops.length ? '' : t(busy ? 'eBusy' : 'eNoPlaces'), busy); render(); showTrip();
+  } catch (e) { console.warn(e); if (alive()) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
   finally { if (alive()) $('#build').disabled = false; }
 }
 async function setStops(stops) {
   const run = ++st.busy; stops.sort((a, b) => a.at - b.at); status(t('sRoute'));
   try { const trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); if (run !== st.busy) return; st.stops = stops; st.trip = trip; status(''); render(); showTrip(); }
-  catch { if (run === st.busy) status(t('eNoRoute'), true); }
+  catch (e) { if (run === st.busy) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
 }
 const addStop = x => { if (!st.direct || st.stops.includes(x)) return; if (x.at == null) x.at = project(st.direct.line, st.direct.cum, x.p).at; setStops([...st.stops, x]); };
 
