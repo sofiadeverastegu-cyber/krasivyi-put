@@ -303,7 +303,7 @@ async function placesOSM(line, cum, rad) {
     nature:[`node${a}[natural~"^(cave_entrance|arch|rock)$"][name][wikidata];`], history:[`nwr${a}[historic~"^(castle|fort|ruins)$"][name];`], spirit:[`nwr${a}[historic=monastery][name];`],
     odd:[`nwr${a}[tourism=attraction][name];`, `node${a}[tourism=artwork][name][wikidata];`] };
   const q = `[out:json][timeout:40];(${[...st.cats].flatMap(c => w[c]).join('')});out center tags 300;`;
-  const j = await get(API.overpass, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:'data=' + encodeURIComponent(q) }, 45000);
+  const j = await get(API.overpass, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:'data=' + encodeURIComponent(q) }, 12000);
   return j.elements.map(e => { const g = e.tags, c = e.center || e; if (c.lat == null) return;
     const cat = g.tourism === 'viewpoint' ? 'view' : g.waterway || /spring|geyser/.test(g.natural) ? 'water' : g.natural ? 'nature' : g.historic === 'monastery' ? 'spirit' : g.historic && !g.tourism ? 'history' : 'odd';
     return { id:e.type[0] + e.id, wd:g.wikidata, p:[c.lon, c.lat], name:g['name:' + (lang === 'sr' ? 'sr-Latn' : lang)] || g['name:en'] && lang !== 'sr' && g['name:en'] || g.name, cat, links:g.wikidata || g.wikipedia ? 2 : 0,
@@ -319,6 +319,7 @@ const minePlaces = () => st.mine.filter(m => m.p).map(m => ({ id:m.id, p:m.p, na
 async function findPlaces() {
   const D = st.direct, m = MODES[st.mode], rad = Math.min(m.rmax, Math.max(m.r * st.budget, st.mode === 'walk' ? .5 : 1.5)) * 1000;
   const [w, o] = await Promise.allSettled([placesWikidata(D.line, D.cum, rad), placesOSM(D.line, D.cum, rad)]);
+  if (w.status === 'rejected' && places.length) { w.status = 'fulfilled'; w.value = places.map(placeOf).filter(x => st.cats.has(x.cat)); }
   if (w.status === 'rejected' && o.status === 'rejected' && !st.mine.length) throw new Error('places');
   const all = [...minePlaces().filter(x => st.cats.has(x.cat)), ...(w.value || []), ...(o.value || [])], out = [], seen = new Set();
   const A = st.from.p, B = st.to.p, edge = Math.min(8000, D.dist * .12);
@@ -414,7 +415,7 @@ const myMedia = id => st.mine.filter(m => m.id === id || m.of === id).flatMap(m 
 const photoURL = b => (b._u ??= URL.createObjectURL(b));
 function pic(x, big) {
   const my = myMedia(x.id)[0]; if (my) return `<img class="pic" src="${photoURL(my)}" alt="">`;
-  return x.img ? `<img class="pic" loading="lazy" src="${esc(thumb(x.img, big ? 960 : 500))}" alt="" data-ph="${x.cat}">` : `<span class="pic no" data-lazy="${esc(x.id)}">${icon(x.cat)}</span>`;
+  return x.img ? `<img class="pic" loading="lazy" src="${esc(thumb(x.img, big ? 960 : 500))}" alt="" data-ph="${x.cat}">` : `<span class="pic no" data-lazy="${esc(x.id)}"><img alt="" src="${artImg(kindOf(x))}"></span>`;
 }
 const plus = x => `+${dur(x.detour)}`;
 const all = () => [...st.cands, ...st.stops, ...minePlaces()];
@@ -453,7 +454,7 @@ async function nearbyPhoto(x) {
   return nearCache.get(x.id);
 }
 function lazyPhotos(root) {
-  root.querySelectorAll('img[data-ph]').forEach(i => i.addEventListener('error', () => { if (!i.dataset.again) { i.dataset.again = 1; const u = i.src; setTimeout(() => i.src = u + '&r=1', 2500); return; } const s = document.createElement('span'); s.className = 'pic no'; s.innerHTML = icon(i.dataset.ph); i.replaceWith(s); }));
+  root.querySelectorAll('img[data-ph]').forEach(i => i.addEventListener('error', () => { if (!i.dataset.again) { i.dataset.again = 1; const u = i.src; setTimeout(() => i.src = u + '&r=1', 2500); return; } const s = document.createElement('span'); s.className = 'pic no'; s.innerHTML = `<img alt="" src="${artImg(i.dataset.ph)}">`; i.replaceWith(s); }));
   const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const x = byId(e.target.dataset.lazy); if (!x) return;
     const f = await nearbyPhoto(x); if (f && e.target.isConnected) { x.img = f; x.nearImg = true; const d = document.createElement('div'); d.innerHTML = pic(x); lazyPhotos(d); e.target.replaceWith(d.firstChild); } }));
   root.querySelectorAll('[data-lazy]').forEach(e => io.observe(e));
@@ -462,33 +463,49 @@ function lazyPhotos(root) {
 /* ---------- карта ---------- */
 const lines = { direct:[], trip:[] }; let ready = false, pins = [], me = null, places = [];
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-if (THEMES[store.get('theme')]) theme = store.get('theme'); document.documentElement.dataset.theme = theme;
-if (C.set) document.documentElement.style.setProperty('--deco', `url(${artImg({ pink:'bow', lila:'star', cherry:'bow', boy:'compass' }[theme])})`);
+// Стили: розовый с бантиками и обычный рисованный. Выбор помнит это устройство
+function dress() { const h = document.documentElement; h.dataset.theme = theme; h.style.setProperty('--deco', C.set ? `url(${artImg('bow')})` : 'none'); document.querySelector('meta[name=theme-color]').content = theme === 'pink' ? '#c42a6b' : '#3f6b4f'; }
+if (THEMES[store.get('theme')]) theme = store.get('theme'); dress();
 const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{}, layers:[{ id:'land', type:'background', paint:{ 'background-color':C.land } }] }, center:[20.6, 44.2], zoom:6.4, maxPitch:60, attributionControl:{ compact:true } });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
+map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; d.innerHTML = '<button type="button" class="look"></button>'; d.firstChild.onclick = () => { theme = theme === 'pink' ? 'color' : 'pink'; store.set('theme', theme); dress(); paintLook(); mapLang(); refreshMine(); }; return d; }, onRemove() {} }, 'top-right');
+// На кнопке нарисовано то, во что карта переоденется
+function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); }
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
 function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(c)); decorate(map, tripLine(), true); } }
 const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
 const placeName = x => (lang === 'ru' ? x[6] || x[7] : lang === 'sr' ? x[7] || x[8] : x[9] || x[7]) || x[6] || x[7] || x[8] || x[9];
 const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cave','ruins','palace'];
-const placesGJ = () => ({ type:'FeatureCollection', features:places.map((x, i) => ({ type:'Feature', properties:{ i, c:KINDS[x[3]], n:x[4], t:placeName(x) }, geometry:{ type:'Point', coordinates:[x[1], x[2]] } })) });
+let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? 'camera' : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
+const setSrc = (k, d) => { if (ready) map.getSource(k)?.setData(d); };
+// Места, которые уже стоят на маршруте отдельными отметками, второй раз не рисуем
+const placesGJ = () => {
+  const f = (id, c, n, t, p) => ({ type:'Feature', properties:{ id, c, n, t }, geometry:{ type:'Point', coordinates:p } }), on = new Set(st.stops.map(x => x.id)), near = new Map(st.cands.slice(0, 40).filter(x => !on.has(x.id) && !x.mine && !x.bad).map(x => [x.id, x]));
+  return { type:'FeatureCollection', features:[...places.filter(x => !on.has(x[0]) && !near.has(x[0])).map(x => f(x[0], KINDS[x[3]], x[4], placeName(x), [x[1], x[2]])), ...[...near.values()].map((x, i) => f(x.id, kindOf(x), 100 - i, x.name, x.p))] };
+};
 const nameExpr = () => { const k = lang === 'sr' ? 'name:sr-Latn' : 'name:' + lang; return ['coalesce', ['get', k], ['get', 'name:' + lang], ['get', 'name_' + lang], ['get', 'name']]; };
 // Стиль собирается заново при смене языка или красок; надписи рисуются своими шрифтами, поэтому сначала ждём их
 const fontsReady = Promise.race([Promise.all([C.title,'KpText','KpStrong','KpHand'].map(f => document.fonts.load(`24px ${f}`, 'Aačš Жђљ'))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
 let styled = '';
 async function mapLang() {
   const key = lang + theme; if (styled === key) return; styled = key; await fontsReady; if (styled !== key) return; ready = false;
-  map.setStyle(mapStyle(nameExpr(), { decor:{ type:'FeatureCollection', features:[] }, direct:gj(lines.direct), trip:gj(lines.trip), places:placesGJ() }), { diff:false });
+  map.setStyle(mapStyle(nameExpr(), { decor:{ type:'FeatureCollection', features:[] }, direct:gj(lines.direct), trip:gj(lines.trip), places:placesGJ(), signs:signsGJ() }), { diff:false });
 }
-map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return; const a = mapImage(e.id.replace(/^art:/, 'art:')); if (a) map.addImage(e.id, ...a); });
-map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); decorAt = null; });
+map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return; const a = mapImage(e.id); if (a) map.addImage(e.id, ...a); });
+map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); setSrc('places', placesGJ()); setSrc('signs', signsGJ()); decorAt = null; calmMap(!!nav); if (innerWidth < 821) setTimeout(() => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 2500); });
+// В дороге убираем подписи мест и мелочи, чтобы остались маршрут, улицы и знаки
+function calmMap(on) { if (!ready) return; map.setLayoutProperty('places', 'icon-size', on ? .5 : ['interpolate', ['linear'], ['zoom'], 6, .5, 10, .68, 15, .95]); map.setLayoutProperty('places', 'text-field', on ? '' : ['step', ['zoom'], '', 9.5, ['get','t']]); map.setLayoutProperty('t-poi', 'visibility', on ? 'none' : 'visible'); }
+const placeOf = x => ({ id:x[0], p:[x[1], x[2]], name:placeName(x), cat:CATS[x[10]], kind:KINDS[x[3]], img:x[5], links:x[4] });
+map.on('click', 'places', e => { if (!st.adding && !nav) { const id = e.features[0].properties.id; openPlace(byId(id) || placeOf(places.find(x => x[0] === id))); } });
+map.on('mouseenter', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = ''; });
 let decorT = 0; const decorLater = (force, ms = 250) => { clearTimeout(decorT); decorT = setTimeout(() => ready && decorate(map, tripLine(), force), ms); };
 map.on('moveend', () => decorLater(false)); map.on('sourcedata', e => { if (e.sourceId === 'omt' && e.tile) decorLater(true, 350); });
-map.once('style.load', () => { if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
+map.once('idle', () => { if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
 // Просмотр файла внутри других приложений закрывает доступ к сети: объясняем, а не показываем пустую карту
 map.on('error', e => { if (!/openfreemap\.org\/planet/.test(e.error?.message + e.error?.url) || map.isSourceLoaded?.('omt')) return; const n = $('#nomap'); n.textContent = t('eNoMap'); n.hidden = false; });
-fetch('places.json').then(r => r.json()).then(j => { places = j; if (ready) { map.getSource('places').setData(placesGJ()); decorLater(true); } }).catch(() => {});
+fetch('places.json').then(r => r.json()).then(j => { places = j; setSrc('places', placesGJ()); decorLater(true); drawPins(); }).catch(() => {});
 function fit(c) { const b = c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])); map.fitBounds(b, { padding:Math.min(70, innerWidth / 8), maxZoom:14 }); }
+const kindOf = x => x.kind || KINDS[places.find(y => y[0] === x.id)?.[3]] || x.cat;
 function pin(p, cls, title, onclick, bg) {
   const e = document.createElement(onclick ? 'button' : 'div'); e.className = 'pin ' + cls; if (title) { e.title = title; e.ariaLabel = title; }
   if (bg) e.style.backgroundImage = `url("${bg.replace(/["\\]/g, encodeURIComponent)}")`;
@@ -496,9 +513,9 @@ function pin(p, cls, title, onclick, bg) {
   pins.push(new maplibregl.Marker({ element:e }).setLngLat(p).addTo(map));
 }
 function drawPins() {
+  setSrc('places', placesGJ());
   pins.forEach(m => m.remove()); pins = [];
   const on = new Set(st.stops.map(s => s.id));
-  for (const x of st.cands.slice(0, 40)) if (!on.has(x.id) && !x.mine && !x.bad) pin(x.p, '', x.name, () => openPlace(x));
   for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
   for (const x of st.stops) { const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
   if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
@@ -582,6 +599,7 @@ function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynth
 function startNav(demo) {
   const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
   const e = document.createElement('div'); e.className = 'me go'; e.innerHTML = '<svg viewBox="0 0 48 48"><path d="M24 3L43 43L24 34L5 43Z"/></svg>'; me = new maplibregl.Marker({ element:e, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(T.line[0]).addTo(map);
+  calmMap(true); loadSigns(T);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
   if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
   else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
@@ -599,6 +617,7 @@ function onPos(p, acc = 0, first) {
   if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
   const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
   const brg = heading(T, pr.at); me.setRotation(brg); nav.brg = brg; limitAt(p, brg, pr.d < 45);
+  const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg('camera')}">${dist(Math.max(0, cam.at - pr.at))}`;
   if (!nav.held) { if (nav.demo) map.jumpTo({ center:me.getLngLat(), zoom:z, bearing:0, pitch:0 }); else map.easeTo({ center:me.getLngLat(), zoom:d < 250 ? 17 : z, bearing:brg, pitch:45, padding:{ top:innerHeight * .38, bottom:0, left:0, right:0 }, duration:first ? 0 : 950, easing:x => x }); }
 }
 // Куда смотрит дорога в этой точке: по ней разворачиваем карту
@@ -619,7 +638,14 @@ function drawTurn(T, s, k, d, end, at) {
   if (nav.html !== h) { nav.html = h; $('#turn').innerHTML = h; }
 }
 // Ограничения скорости лежат рядом с сайтом клетками по 0,1°. Где в OpenStreetMap знака нет, ничего не показываем
-const roadCells = {}; const roadCell = k => roadCells[k] ??= fetch(`roads/${k}.json`).then(r => r.ok ? r.json() : { v:[] }).then(j => roadCells[k].data = j.v.map(([f, b, d]) => { let x = d[0], y = d[1]; const P = [[x / 1e5, y / 1e5]]; for (let i = 2; i < d.length; i += 2) P.push([(x += d[i]) / 1e5, (y += d[i + 1]) / 1e5]); return [f, b, P]; })).catch(() => { setTimeout(() => delete roadCells[k], 15000); });
+const roadCells = {}; const roadCell = k => roadCells[k] ??= fetch(`roads/${k}.json`).then(r => r.ok ? r.json() : { v:[] }).then(j => { const c = roadCells[k]; c.n = j.n || []; c.data = j.v.map(([f, b, d]) => { let x = d[0], y = d[1]; const P = [[x / 1e5, y / 1e5]]; for (let i = 2; i < d.length; i += 2) P.push([(x += d[i]) / 1e5, (y += d[i + 1]) / 1e5]); return [f, b, P]; }); }).catch(() => { setTimeout(() => delete roadCells[k], 15000); });
+// Светофоры и камеры: берём те, что стоят на самой линии маршрута
+async function loadSigns(T) {
+  signs = []; setSrc('signs', signsGJ()); if (!DRIVE.includes(st.mode)) return;
+  const keys = [...new Set(T.line.map(p => `${Math.floor(p[0] * 10)}_${Math.floor(p[1] * 10)}`))]; await pool(keys.map(k => () => roadCell(k)), 6); if (nav?.T !== T) return;
+  const seen = new Set(); for (const k of keys) for (const [cam, x, y] of roadCells[k]?.n || []) { const p = [x / 1e5, y / 1e5], q = project(T.line, T.cum, p); if (q.d > (cam ? 18 : 6)) continue; const id = cam + ':' + Math.round(q.at / 45); if (seen.has(id)) continue; seen.add(id); signs.push({ cam, p, at:q.at }); }
+  setSrc('signs', signsGJ());
+}
 function limitAt(p, brg, on) {
   const k = `${Math.floor(p[0] * 10)}_${Math.floor(p[1] * 10)}`, c = roadCell(k); let best = 14, v = 0, kx = Math.cos(p[1] * Math.PI / 180) * 111320, ky = 110540;
   if (on && c.data && DRIVE.includes(st.mode)) for (const [f, b, P] of c.data) for (let i = 1; i < P.length; i++) {
@@ -630,9 +656,9 @@ function limitAt(p, brg, on) {
 }
 async function reroute(p) {
   if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
-  try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
+  try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; loadSigns(T); n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
-function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = true; map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
 
 /* ---------- парковка ---------- */
@@ -681,7 +707,7 @@ function paint() {
   $('#cats').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cats.has(c)}">${t(c)}</button>`).join('');
   $('#budget').innerHTML = [15, 30, 60, 90, 120, 180, 300].map(m => `<option value="${m}"${m === st.budget ? ' selected' : ''}>${dur(m * 60)}`).join('');
   $('#addplace').innerHTML = icon('plus') + t('mine'); $('#addplace').ariaLabel = t('mine'); $('#whenrow').hidden = st.mode !== 'transit'; $('#calmrow').hidden = !['car','moto','truck'].includes(st.mode);
-  paintCar(); refreshMine(); mapLang();
+  paintCar(); refreshMine(); mapLang(); paintLook();
 }
 const wanted = store.get('lang') || (TG?.initDataUnsafe?.user?.language_code || navigator.language).slice(0, 2).replace(/^(hr|bs)$/, 'sr'); lang = LANGS[wanted] ? wanted : 'en';
 $('#lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang ? ' selected' : ''}>${v}`).join('');

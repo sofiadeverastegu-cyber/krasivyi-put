@@ -116,7 +116,6 @@ h1{font-size:24px}
 
 /* ---------- рисованный вид ---------- */
 :root{--bg:light-dark(#fdf6e6,#2a211a);--ink:light-dark(#3a2a20,#f7ead2);--soft:light-dark(#76583f,#cdb593);--line:light-dark(#d9bd8f,#5a4634);--tint:light-dark(#f6e4bd,#3b2e23);--pine:light-dark(#3f6b4f,#a8cf9f);--onpine:light-dark(#fffaf0,#22301f);--hot:#d9432b;--sun:#eab02f}
-:root[data-theme=ink]{--bg:light-dark(#fff,#1b1a19);--ink:light-dark(#171615,#f3f1ec);--soft:light-dark(#55524d,#b9b5ad);--line:light-dark(#bdb9b1,#4a4845);--tint:light-dark(#f0eee9,#2c2a28);--pine:light-dark(#2b2a28,#eceae4);--onpine:light-dark(#fff,#1b1a19);--sun:#d5d2ca}
 body{font-family:KpText,"Golos Text",system-ui,"PingFang SC","Hiragino Sans","Noto Sans",sans-serif}
 h1,h2,dialog h2{font-family:KpTitle,KpText,system-ui,sans-serif;font-weight:400;letter-spacing:.03em}
 h1{font-size:42px}h2{font-size:32px}
@@ -141,32 +140,30 @@ body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{d
 
 /* ---------- нежные темы ---------- */
 :root[data-theme=pink]{--bg:light-dark(#fff5f8,#33161f);--ink:light-dark(#5b2740,#ffe3ec);--soft:light-dark(#95506f,#eab0c4);--line:light-dark(#f2b9ca,#6d3349);--tint:light-dark(#fde1e9,#4a2130);--pine:light-dark(#b3245f,#ff9dbf);--onpine:light-dark(#fff,#3c0f20);--hot:#e0246e;--sun:#ffc1d5;--card:linear-gradient(160deg,#c42a6b,#a51d55);--title:KpPink}
-:root[data-theme=lila]{--bg:light-dark(#faf6ff,#1f1736);--ink:light-dark(#36245f,#efe7ff);--soft:light-dark(#6d57a0,#c4b3ec);--line:light-dark(#cdbcef,#4a3a78);--tint:light-dark(#ece3fb,#2f2450);--pine:light-dark(#6540b5,#cbb3ff);--onpine:light-dark(#fff,#22124d);--hot:#b3239a;--sun:#e2cffb;--card:linear-gradient(150deg,#6b46bd,#4a3a9e);--title:KpLila}
-:root[data-theme=cherry]{--bg:light-dark(#fffaf0,#2c1214);--ink:light-dark(#4c1a22,#ffe9dd);--soft:light-dark(#86444a,#e3b3a8);--line:light-dark(#ecbdb0,#66302f);--tint:light-dark(#fde6da,#43201f);--pine:light-dark(#a81a2b,#ff9d9d);--onpine:light-dark(#fff,#3a0a10);--hot:#c8152d;--sun:#f9c9c6;--card:#a81a2b;--title:KpCherry}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) :is(h1,h2,dialog h2){font-family:var(--title),KpText,sans-serif;letter-spacing:0;color:var(--pine);font-size:28px;line-height:1.35}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) h1{font-size:33px}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) h1::after{content:"";display:inline-block;width:38px;height:34px;margin-inline-start:8px;vertical-align:-7px;background:var(--deco) center/contain no-repeat}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) #turn{background:var(--card);border:3px solid #fff;border-radius:30px!important;outline:2px dashed #ffffff80;outline-offset:-10px;padding:18px 20px!important;position:relative;box-shadow:0 8px 24px #0003}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) #turn::after{content:"";position:absolute;top:-13px;inset-inline-end:12px;width:62px;height:58px;background:var(--deco) center/contain no-repeat;transform:rotate(10deg);filter:drop-shadow(0 2px 2px #0003)}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) :is(#navbar,#navstop,#navbar .quiet,.main,.quiet,.ends,.chips button,#modes button,.box,.card){border-radius:24px!important}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) #navbar{border:3px solid #fff}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) .sign{background:#fff;color:var(--ink);color:#3d1830;border-radius:16px}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) .lanes{background:#0000002e;border-radius:18px}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) .lanes .ok{color:#fff}
-:root:is([data-theme=pink],[data-theme=lila],[data-theme=cherry]) .lanes .ok .arw:first-child{background:#fff;color:#c2185b;border-radius:12px;box-sizing:content-box;padding:3px 6px;margin:-3px 0}
-:root[data-theme=lila] .lanes .ok .arw:first-child{color:#5b36ad}
-:root[data-theme=lila] #turn{background:radial-gradient(circle at 88% 22%,#fff8 0 1.5px,#0000 2px),radial-gradient(circle at 70% 12%,#fff9 0 1px,#0000 2px),radial-gradient(circle at 8% 88%,#fff8 0 1.5px,#0000 2px),radial-gradient(circle at 55% 40%,#fff6 0 1px,#0000 2px),var(--card)}
-:root[data-theme=cherry] #navbar,:root[data-theme=cherry] #panel{background:repeating-linear-gradient(0deg,#e2404f14 0 14px,#0000 14px 28px),repeating-linear-gradient(90deg,#e2404f14 0 14px,#0000 14px 28px),var(--bg)}
-:root[data-theme=pink] .me.go path{fill:#7a35d6}:root[data-theme=lila] .me.go path{fill:#6a3fd0}:root[data-theme=cherry] .me.go path{fill:#c8152d}
+:root[data-theme=pink] :is(h1,h2,dialog h2){font-family:var(--title),KpText,sans-serif;letter-spacing:0;color:var(--pine);font-size:28px;line-height:1.35}
+:root[data-theme=pink] h1{font-size:33px}
+:root[data-theme=pink] h1::after{content:"";display:inline-block;width:38px;height:34px;margin-inline-start:8px;vertical-align:-7px;background:var(--deco) center/contain no-repeat}
+:root[data-theme=pink] #turn{background:var(--card);border:3px solid #fff;border-radius:30px!important;outline:2px dashed #ffffff80;outline-offset:-10px;padding:18px 20px!important;position:relative;box-shadow:0 8px 24px #0003}
+:root[data-theme=pink] #turn::after{content:"";position:absolute;top:-13px;inset-inline-end:12px;width:62px;height:58px;background:var(--deco) center/contain no-repeat;transform:rotate(10deg);filter:drop-shadow(0 2px 2px #0003)}
+:root[data-theme=pink] :is(#navbar,#navstop,#navbar .quiet,.main,.quiet,.ends,.chips button,#modes button,.box,.card){border-radius:24px!important}
+:root[data-theme=pink] #navbar{border:3px solid #fff}
+:root[data-theme=pink] .sign{background:#fff;color:var(--ink);color:#3d1830;border-radius:16px}
+:root[data-theme=pink] .lanes{background:#0000002e;border-radius:18px}
+:root[data-theme=pink] .lanes .ok{color:#fff}
+:root[data-theme=pink] .lanes .ok .arw:first-child{background:#fff;color:#c2185b;border-radius:12px;box-sizing:content-box;padding:3px 6px;margin:-3px 0}
+:root[data-theme=pink] .me.go path{fill:#7a35d6}
 
-/* ---------- тёмная тема «Экспедиция» ---------- */
-:root[data-theme=boy]{--bg:#1c282d;--ink:#f4ecd6;--soft:#b9c6c3;--line:#46585e;--tint:#2b3a40;--pine:#f0b354;--onpine:#18211f;--hot:#ff7a1a;--sun:#f0b354}
-html:has(body):root[data-theme=boy]{color-scheme:dark}
-:root[data-theme=boy] .main,:root[data-theme=boy] #navstop{color:#1b1207}
-:root[data-theme=boy] #turn{background:#17342d;color:#fff;border:2.500px solid #f0b354;position:relative}
-:root[data-theme=boy] #turn::after{content:"";position:absolute;top:-14px;inset-inline-end:12px;width:50px;height:50px;background:var(--deco) center/contain no-repeat;filter:drop-shadow(0 2px 3px #000a)}
-:root[data-theme=boy] .sign{background:#f4ecd6;color:#15231f}
-:root[data-theme=boy] .lanes{background:#0a1a16b3}:root[data-theme=boy] .lanes .ok{color:#ffb23e}
-:root[data-theme=boy] #navbar{border:2px solid #46585e}
-:root[data-theme=boy] h1{color:#f0b354}
-:root[data-theme=boy] .me.go path{fill:#35b6ff;stroke:#0f181b}
+/* ---------- общее для рисованных стилей ---------- */
+.pin.on{border-radius:46% 54% 50% 50%/52% 48% 54% 46%;border-color:#fff;outline:3px solid var(--hot);background-color:var(--tint)}
+.pin.a,.pin.b{background:#fff}
+.maplibregl-ctrl-group{background:var(--bg)!important;border-radius:16px!important;overflow:hidden;box-shadow:0 0 0 2px var(--line)!important}
+.maplibregl-ctrl-group button{width:40px!important;height:40px!important}
+.maplibregl-ctrl-group .look{display:grid;place-items:center}.look img{width:28px;height:28px;object-fit:contain}
+#speedcam{align-self:flex-start;margin:auto 0 8px 2px;padding:6px 12px 6px 8px!important;width:auto!important;border-radius:16px!important;background:#fff;color:#2b1a1e;display:flex;align-items:center;gap:8px;font-size:20px;box-shadow:0 3px 10px #0004}#speedcam img{height:32px}#speedcam+#limit{margin-top:0}
+.pic.no img{width:84px;height:84px;object-fit:contain}
+@media(prefers-color-scheme:dark){.maplibregl-ctrl-group{background:#fff5f8!important}}
+@media(max-width:820px){#turn b{font-size:38px}}
+:root[data-theme=color] .main{background:var(--pine);color:var(--onpine)}
+.row .main{min-width:max-content}
+dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
+@media(max-width:820px){:root[data-theme=pink] h1{font-size:27px;white-space:nowrap}:root[data-theme=pink] h1::after{width:28px;height:26px;margin-inline-start:5px}header select{max-width:118px}}
