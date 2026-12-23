@@ -462,7 +462,8 @@ function lazyPhotos(root) {
 /* ---------- карта ---------- */
 const lines = { direct:[], trip:[] }; let ready = false, pins = [], me = null, places = [];
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-if (store.get('theme') === 'ink') theme = 'ink'; document.documentElement.dataset.theme = theme;
+if (THEMES[store.get('theme')]) theme = store.get('theme'); document.documentElement.dataset.theme = theme;
+if (C.set) document.documentElement.style.setProperty('--deco', `url(${artImg({ pink:'bow', lila:'star', cherry:'bow', boy:'compass' }[theme])})`);
 const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{}, layers:[{ id:'land', type:'background', paint:{ 'background-color':C.land } }] }, center:[20.6, 44.2], zoom:6.4, maxPitch:60, attributionControl:{ compact:true } });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
@@ -473,7 +474,7 @@ const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cav
 const placesGJ = () => ({ type:'FeatureCollection', features:places.map((x, i) => ({ type:'Feature', properties:{ i, c:KINDS[x[3]], n:x[4], t:placeName(x) }, geometry:{ type:'Point', coordinates:[x[1], x[2]] } })) });
 const nameExpr = () => { const k = lang === 'sr' ? 'name:sr-Latn' : 'name:' + lang; return ['coalesce', ['get', k], ['get', 'name:' + lang], ['get', 'name_' + lang], ['get', 'name']]; };
 // Стиль собирается заново при смене языка или красок; надписи рисуются своими шрифтами, поэтому сначала ждём их
-const fontsReady = Promise.race([Promise.all(['KpTitle','KpText','KpStrong','KpHand'].map(f => document.fonts.load(`24px ${f}`, 'Aačš Жђљ'))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+const fontsReady = Promise.race([Promise.all([C.title,'KpText','KpStrong','KpHand'].map(f => document.fonts.load(`24px ${f}`, 'Aačš Жђљ'))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
 let styled = '';
 async function mapLang() {
   const key = lang + theme; if (styled === key) return; styled = key; await fontsReady; if (styled !== key) return; ready = false;

@@ -9,8 +9,33 @@ const THEMES = {
     road:'#fff', edge:'#8f8c86', edge2:'#4c4a47', track:'#fff', rail:'#6b6965', house:'#e4e2dc', houseEdge:'#77746e', ink:'#171615', soft:'#4a4845', halo:'#fff', wtext:'#3d4144', border:'#55524d',
     trip:'#e2432a', trip2:'#fff', direct:'#33312f', shield:'#2b2a28',
     leaf1:'#f1efea', leaf2:'#c4c1ba', leaf3:'#dcd9d2', fir:'#3b3937', trunk:'#1f1e1c', roof:'#33312f', roof2:'#5b5854', wall:'#fff', wall2:'#efede8', gold:'#cfccc5', stone:'#e6e4de', stone2:'#6d6a65', hill:'#c9c6bf', hill2:'#6d6a65', snow:'#fff', blue:'#a9adb0', red:'#4a4845' },
+  // «Зефирка»: розовая, бантики, сердечки, сакура
+  pink:{ land:'#fde9ee', speck:'#f3b6c8', town:'#fbd9e2', grass:'#fdf1e4', wood:'#f3bccb', wood2:'#e99fb6', park:'#f7cfd9', sand:'#fff6ec', water:'#cfe3f5', wave:'#8fb6dd', shore:'#ffffff',
+    road:'#ffffff', edge:'#f0b3c5', edge2:'#dd86a2', track:'#fff7f0', rail:'#c58aa0', house:'#f9cbd6', houseEdge:'#dc93a9', ink:'#5b2740', soft:'#95506f', halo:'#fff4f7', wtext:'#4a77a8', border:'#d2447a',
+    trip:'#e8186d', trip2:'#ffffff', direct:'#95506f', shield:'#d2447a', title:'KpPink',
+    leaf1:'#ffb3c9', leaf2:'#f58cb0', leaf3:'#ffd0dc', fir:'#8fbfa6', trunk:'#8a4a5e', roof:'#ee6f9b', roof2:'#a98bd0', wall:'#fffafc', wall2:'#fde3ea', gold:'#ffcf6b', stone:'#fbe3ec', stone2:'#d99fb5', hill:'#d9c3ea', hill2:'#a98bc4', snow:'#ffffff', blue:'#a9cdee', red:'#f0427f',
+    set:{ wood:['sakura','sakura','hearttree','sakura2','bow'], grass:['flower','flower','heart','hearttree'], field:['heart','flower','flower','bow'], water:'swan' } },
+  // «Экспедиция»: вечерний лес, ели, палатки, компас, оранжевый маршрут
+  boy:{ land:'#2b3a40', speck:'#4d636a', town:'#35474d', grass:'#30463f', wood:'#1f4b41', wood2:'#2f6553', park:'#28483f', sand:'#5a5a48', water:'#16293a', wave:'#4f7f9c', shore:'#4a6872',
+    road:'#d8cba8', edge:'#1a2529', edge2:'#111a1d', track:'#a89d80', rail:'#8b9aa0', house:'#46585e', houseEdge:'#6f858c', ink:'#0f181b', text:'#f4ecd6', soft:'#c9d3cd', halo:'#1c282d', wtext:'#9cc7de', border:'#f0b354',
+    trip:'#ff7a1a', trip2:'#10181b', direct:'#f4ecd6', shield:'#1f6a52', title:'KpTitle',
+    leaf1:'#d99a35', leaf2:'#c4622d', leaf3:'#6f9150', fir:'#3f8068', trunk:'#c49a68', roof:'#c4522d', roof2:'#3b5a78', wall:'#efe4c8', wall2:'#cdbf9d', gold:'#f0b354', stone:'#a9b3b1', stone2:'#5f6d6e', hill:'#6f8288', hill2:'#3c4c52', snow:'#f4f7f5', blue:'#5f9dbd', red:'#d8602f',
+    set:{ wood:['fir1','fir1','fir1','oak3','fir1','tent'], grass:['fir1','oak1','oak3','campfire'], field:['grass','grass','oak3','compass','oak1'], water:'boat' } },
+  // «Лавандовый сон»: сирень, звёздочки, бабочки, полумесяц
+  lila:{ land:'#efe9fb', speck:'#c3b1ea', town:'#e4daf7', grass:'#e6e6f8', wood:'#cbb9ec', wood2:'#b39ddf', park:'#d9cdf3', sand:'#fff7f2', water:'#b9cdf6', wave:'#7f9be0', shore:'#ffffff',
+    road:'#ffffff', edge:'#c7b4ea', edge2:'#9d83d3', track:'#fbf6ff', rail:'#9986c4', house:'#dccdf5', houseEdge:'#a893d6', ink:'#36245f', soft:'#6d57a0', halo:'#f8f4ff', wtext:'#3f5ab0', border:'#8a3fc0',
+    trip:'#c2189a', trip2:'#ffffff', direct:'#6d57a0', shield:'#7a56c4', title:'KpLila',
+    leaf1:'#c9a7f2', leaf2:'#a98ae6', leaf3:'#f2b8e2', fir:'#7d8fd0', trunk:'#5a4585', roof:'#8d6bd8', roof2:'#5f6fc4', wall:'#fffcff', wall2:'#ece3fb', gold:'#ffd77a', stone:'#eae2fa', stone2:'#ab98d4', hill:'#b7a8e6', hill2:'#7d6bbd', snow:'#ffffff', blue:'#a9c6f7', red:'#e46cc0',
+    set:{ wood:['sakura','sakura2','fir1','sakura','fir1'], grass:['lavender','lavender','butterfly','star'], field:['star','lavender','star','butterfly'], water:'moonboat' } },
+  // «Вишенка»: сливочная с вишнёвым, клетка, вишни и банты
+  cherry:{ land:'#fff5e6', speck:'#ecc9ab', town:'#fde4d6', grass:'#f3efd3', wood:'#d3ddb0', wood2:'#b4c588', park:'#e3e8c4', sand:'#fffaf0', water:'#c4e2e6', wave:'#7fb6be', shore:'#ffffff',
+    road:'#ffffff', edge:'#ecb9a8', edge2:'#cf7f74', track:'#fffaf0', rail:'#b07a6d', house:'#f9cdbf', houseEdge:'#d4897a', ink:'#4c1a22', soft:'#86444a', halo:'#fffaf0', wtext:'#2f7480', border:'#b3202f',
+    trip:'#d0112b', trip2:'#ffffff', direct:'#86444a', shield:'#b3202f', title:'KpCherry',
+    leaf1:'#f7a8b0', leaf2:'#a9c27a', leaf3:'#fbc9c9', fir:'#7fa36a', trunk:'#6e3a34', roof:'#cf2338', roof2:'#7a2f3b', wall:'#fffdf8', wall2:'#fbe6d8', gold:'#f8c65a', stone:'#fbeadb', stone2:'#cf9f8c', hill:'#e2c3a4', hill2:'#a97c5e', snow:'#ffffff', blue:'#a8d3da', red:'#d8203a',
+    set:{ wood:['cherrytree','cherrytree','oak2','sakura','cherrytree'], grass:['cherries','flower','bow','flower'], field:['cherries','bow','flower','cherries'], water:'swan' } },
 };
-let theme = 'color'; const C = new Proxy({}, { get:(_, k) => THEMES[theme][k] });
+for (const k of ['color','ink']) THEMES[k].title = 'KpTitle';
+let theme = 'color'; const C = new Proxy({}, { get:(_, k) => THEMES[theme][k] ?? (k === 'text' ? THEMES[theme].ink : undefined) });
 
 const rnd = n => { let s = n * 2654435761 >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
 // Рисунок в поле w×h: f(g) получает кисть с короткими командами
@@ -32,6 +57,13 @@ const fir = seed => g => { const c = C.fir, l = mix(c, '#ffffff', .45); g.p('M17
   g.p('M17 8V36M17 17L13 21M17 17L21 21M17 26L11.500 31M17 26L22.500 31', null, l, 1); };
 const house = (roof, wall, door) => g => { const k = C.ink; g.p('M5 17L6 34H29L29 17Z', wall, k, 1.3).p('M2.500 18.500L10 6.500H25L32 18.500Z', roof, k, 1.3).p('M8 14H27M10 10.500H25', null, mix(roof, '#ffffff', .4), .8).p('M22 7V2.500H26V9', C.wall2, k, 1.2).p('M9 34V25C9 23.500 14 23.500 14 25V34Z', door, k, 1).p('M18.500 22H24.500V28H18.500ZM21.500 22V28M18.500 25H24.500', C.blue, k, .9); };
 const cross = (x, y, k = 1) => `M${x} ${y}V${y + 7 * k}M${x - 2.500 * k} ${y + 2.300 * k}H${x + 2.500 * k}`;
+const BOW = (x, y, k = 1, c = C.red) => g => { const l = mix(c, '#ffffff', .35), o = mix(c, C.ink, .45); g.x.save(); g.x.translate(x, y); g.x.scale(k, k);
+  g.p('M-1 2C-4 8 -8 12 -11 14L-6.500 14.500L-5 18.500C-2 14 0 8 0 3ZM1 2C4 8 8 12 11 14L6.500 14.500L5 18.500C2 14 0 8 0 3Z', c, o, 1).p('M0 0C-5 -8 -14 -10 -15 -5C-16 0 -14 6 -11 6C-7 6 -3 3 0 0ZM0 0C5 -8 14 -10 15 -5C16 0 14 6 11 6C7 6 3 3 0 0Z', l, o, 1.100).p('M-4 -.500C-7 -3 -10 -4 -12 -3.500M4 -.500C7 -3 10 -4 12 -3.500M-4 1.500L-9 3M4 1.500L9 3', null, o, .8).p('M-3 -2.500C-1 -4 1 -4 3 -2.500C4 0 4 2 3 3.500C1 4.500 -1 4.500 -3 3.500C-4 2 -4 0 -3 -2.500Z', c, o, 1); g.x.restore(); return g; };
+const HEART = 'M0 6C-9 0 -7 -8 -2.500 -7C-1 -6.700 0 -5 0 -4C0 -5 1 -6.700 2.500 -7C7 -8 9 0 0 6Z', STAR = 'M0 -8C.8 -2 2 -.8 8 0C2 .8 .8 2 0 8C-.8 2 -2 .8 -8 0C-2 -.8 -.8 -2 0 -8Z';
+const at2 = (g, x, y, k, f) => { g.x.save(); g.x.translate(x, y); g.x.scale(k, k); f(g); g.x.restore(); return g; };
+const petal = (g, x, y, r, c, mid) => { for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; g.x.beginPath(); g.x.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .72, 0, 7); g.x.fillStyle = c; g.x.fill(); } g.x.beginPath(); g.x.arc(x, y, r * .55, 0, 7); g.x.fillStyle = mid; g.x.fill(); return g; };
+const bloom = (col, seed) => g => { const o = C.trunk, l = mix(col, '#ffffff', .55), d = mix(col, C.red, .3); g.p('M20 46C20.500 38 20 32 20 24M20 34C16 31 13 28 11 25M20 31C24 28 27 25 29 22', null, o, 2.200);
+  g.blob(12, 20, 10, 9, d, seed, 9).blob(28, 19, 10, 9.500, d, seed + 1, 9).blob(20, 13, 13, 11, col, seed + 2, 10).blob(13, 18, 8, 7, col, seed + 3, 9).blob(27, 17, 8, 7, col, seed + 4, 9).dots(20, 15, 15, 10, l, 34, seed, 1); const r = rnd(seed + 7); for (let i = 0; i < 5; i++) petal(g, 9 + r() * 22, 7 + r() * 16, 1.500, '#ffffff', C.gold); };
 const ART = {
   oak1:[40, 47, g => leafy(C.leaf1, 3)(g)], oak2:[40, 47, g => leafy(C.leaf2, 8)(g)], oak3:[40, 47, g => leafy(C.leaf3, 5)(g)],
   fir1:[34, 48, g => fir(1)(g)],
@@ -61,6 +93,22 @@ const ART = {
   cave:[52, 42, g => { const k = C.ink; g.p('M3 39C5 22 14 6 27 5C40 6 47 22 49 39Z', C.hill, k, 1.4).p('M15 39C14 26 19 18 26 18C34 18 38 27 37 39Z', C.trunk, k, 1.1).p('M20 21L21.500 27L23.500 19.500M28 18.500L30 26L32 21', C.hill, C.hill2, 1).p('M10 27L14 24M40 20L37 17M42 31L45 30', null, C.hill2, 1.2); }],
   ruins:[52, 42, g => { const k = C.ink; g.p('M4 39V36H48V39ZM8 36V12H14V36ZM21 36V8H27V36ZM35 36V22L38 20L41 23V36Z', mix(C.stone, '#ffffff', .3), k, 1.3).p('M6 12V8H29V4H19V8', C.stone, k, 1.3).p('M10 16V32M24 12V32M38 26V33', null, C.stone2, 1.1).p('M44 36L46 31L50 34L49 36Z', C.stone, k, 1); }],
   palace:[56, 44, g => { const k = C.ink; g.p('M4 20H52V41H4Z', C.wall, k, 1.3).p('M2 20L8 11H48L54 20Z', C.roof, k, 1.3).p('M20 20V9L28 3L36 9V20Z', C.wall, k, 1.3).p('M25 41V32C25 28 31 28 31 32V41Z', C.roof2, k, 1).p('M8 25H12V31H8ZM16 25H20V31H16ZM36 25H40V31H36ZM44 25H48V31H44ZM26 11H30V17H26Z', C.blue, k, .9); }],
+  // экспедиция
+  tent:[42, 32, g => { const k = C.ink; g.p('M3 29L18 5L39 29Z', C.red, k, 1.300).p('M18 5L11 29H25Z', C.gold, k, 1.100).p('M18 9L15 29H21.500Z', C.ink, null).p('M18 5L16.500 2M18 5L20 2.500', null, C.trunk, 1.600); }],
+  campfire:[30, 32, g => { g.p('M15 3C17 9 24 12 23 19C22.500 25 8 25 7 19C6 14 11 13 11 8C14 10 14 7 15 3Z', C.trip, C.ink, 1.100).p('M15 12C16 16 19 17 18.500 20C18 23 12 23 11.500 20C11 17 14 16 15 12Z', C.gold, null).p('M5 28L25 23M5 23L25 28', null, C.trunk, 3); }],
+  compass:[34, 34, g => { const k = C.ink; g.p('M17 2A15 15 0 1 0 17.100 2Z', C.wall, k, 1.500).p('M17 5.500A11.500 11.500 0 1 0 17.100 5.500Z', null, C.stone2, 1).p('M17 6L20.500 17H13.500Z', C.red, k, .9).p('M17 28L13.500 17H20.500Z', C.roof2, k, .9); }],
+  // нежные украшения
+  sakura:[40, 47, g => bloom(C.leaf1, 3)(g)], sakura2:[40, 47, g => bloom(C.leaf2, 9)(g)],
+  hearttree:[40, 48, g => { g.p('M20 47V30M20 38L14 32M20 36L26 30', null, C.trunk, 2.200); at2(g, 20, 19, 2.250, g => g.p(HEART, C.leaf2, mix(C.leaf2, C.ink, .35), .55)); g.dots(15, 14, 6, 5, mix(C.leaf2, '#ffffff', .65), 12, 4, 1).dots(25, 20, 6, 6, mix(C.leaf2, C.red, .4), 9, 8, .9); }],
+  cherrytree:[40, 47, g => { const c = C.leaf2; g.p('M20 46C20.500 38 20 32 20 24M20 34L12 26M20 31L28 24', null, C.trunk, 2.200).blob(20, 17, 16, 14, c, 4, 11).dots(16, 12, 9, 7, mix(c, '#ffffff', .5), 20, 5, .8); for (const [x, y] of [[11, 17], [19, 10], [27, 15], [22, 21], [14, 24], [29, 23]]) { g.x.beginPath(); g.x.arc(x, y, 2.300, 0, 7); g.x.fillStyle = C.red; g.x.fill(); g.x.beginPath(); g.x.arc(x - .8, y - .8, .6, 0, 7); g.x.fillStyle = '#fff'; g.x.fill(); } }],
+  bow:[36, 34, g => BOW(18, 12, 1)(g)], heart:[20, 18, g => at2(g, 10, 9.500, 1.050, g => g.p(HEART, C.red, null).p('M-4 -4C-5 -3 -5 -2 -4.500 -1', null, '#fff', 1.2))],
+  star:[22, 22, g => { at2(g, 9, 12, 1, g => g.p(STAR, C.gold, mix(C.gold, C.ink, .3), .7)); at2(g, 17.500, 5, .45, g => g.p(STAR, C.red)); }],
+  flower:[20, 26, g => { g.p('M10 25C10.500 20 10 16 10 11M10 20C7 20 5 18 4 16C8 15.500 10 17 10 20Z', C.fir, C.fir, 1.300); petal(g, 10, 8, 4, C.leaf1, C.gold); }],
+  lavender:[24, 30, g => { g.p('M7 29C8 22 7 16 6 9M12 29V8M17 29C16 22 17 16 18 10', null, C.fir, 1.300); for (const [x, y] of [[6, 5], [12, 3], [18, 6]]) for (let i = 0; i < 5; i++) g.blob(x + (i % 2 ? 1.300 : -1.300), y + i * 2.700, 2.100, 1.700, i % 2 ? C.leaf2 : C.leaf1, i + x, 7); }],
+  butterfly:[28, 24, g => { const o = mix(C.leaf2, C.ink, .4); g.p('M14 12C9 1 1 2 3 9C4 13 9 14 14 12ZM14 12C19 1 27 2 25 9C24 13 19 14 14 12Z', C.leaf3, o, 1).p('M14 12C8 13 5 18 8 21C11 22 13 17 14 12ZM14 12C20 13 23 18 20 21C17 22 15 17 14 12Z', C.leaf2, o, 1).p('M14 8V18M14 8L11.500 4M14 8L16.500 4', null, C.ink, 1.200); }],
+  cherries:[28, 30, g => { g.p('M9 20C10 12 14 6 20 3C18 9 19 14 20 18', null, C.fir, 1.600).p('M20 3C24 1 27 3 27 6C23 8 21 6 20 3Z', C.fir, null); for (const [x, y] of [[8.500, 22.500], [20, 21]]) { g.x.beginPath(); g.x.arc(x, y, 5.800, 0, 7); g.x.fillStyle = C.red; g.x.fill(); g.p(`M${x - 3} ${y - 1}C${x - 3} ${y - 3} ${x - 1.500} ${y - 3.500} ${x - .5} ${y - 3.500}`, null, '#fff', 1.300); } }],
+  swan:[40, 34, g => { const o = mix(C.wave, C.ink, .3); g.p('M4 27q4 -3 8 0q4 -3 8 0q4 -3 8 0q4 -3 8 0', null, C.wave, 1.400).p('M8 24C5 18 10 15 16 16C20 16.500 23 17 25 16C29 13 22 10 24 5C26 1 32 2 32 7L36 9L31.500 10C31 7 29 6 28.500 8C28 12 33 15 31 20C30 23 27 25 23 25H13C10 25 9 25 8 24Z', '#fff', o, 1.100).p('M10 19C14 17 19 19 22 21C18 23 13 23 10 19Z', C.wall2, o, .8).p('M32 7L36.500 9L31.500 10Z', C.gold, null); g.x.fillStyle = C.ink; g.x.fillRect(29.500, 5, 1.300, 1.300); at2(g, 27, 15, .3, BOW(0, 0, 1)); }],
+  moonboat:[38, 40, g => { g.p('M8 14C6 28 26 34 34 20C30 24 18 25 16 14C15 9 17 5 20 3C13 3 8.500 8 8 14Z', C.gold, mix(C.gold, C.ink, .35), 1.100).p('M5 35q4 -3 8 0q4 -3 8 0q4 -3 8 0', null, C.wave, 1.400); at2(g, 27, 10, .6, g => g.p(STAR, '#fff', C.wave, .8)); }],
   // для дороги
   arrow:[24, 12, g => g.p('M3 6H20M15 2.500L20 6L15 9.500', null, C.edge2, 1.8)],
   fuel:[22, 22, g => g.p('M2 11C2 3 20 2 20 11C20 20 2 20 2 11Z', C.wall, C.ink, 1.2).p('M7 16V7H12V16ZM12 9L15 11V15', C.red, C.ink, 1.2)],
@@ -117,20 +165,20 @@ function mapStyle(name, data) {
   add('rail', 'line', 'transportation', { filter:['all', ln, cls('rail','transit')], minzoom:9, paint:{ 'line-color':C.rail, 'line-width':zoomed(9, .7, 15, 1.6), 'line-opacity':.8 } });
   add('ties', 'line', 'transportation', { filter:['all', ln, cls('rail')], minzoom:11, paint:{ 'line-color':C.rail, 'line-width':zoomed(11, 3, 15, 7), 'line-dasharray':[.3, 2.200], 'line-opacity':.8 } });
   add('border', 'line', 'boundary', { filter:['all', ['==', ['get','admin_level'], 2], ['!=', ['get','maritime'], 1]], layout:rj, paint:{ 'line-color':C.border, 'line-width':zoomed(5, 1.6, 12, 4), 'line-dasharray':[.1, 2.200], 'line-opacity':.9 } });
-  const F = { title:['KpTitle'], strong:['KpStrong'], text:['KpText'], hand:['KpHand'] };
+  const F = { title:[C.title], strong:['KpStrong'], text:['KpText'], hand:['KpHand'] };
   add('oneway', 'symbol', 'transportation', { filter:['all', ln, ['in', ['get','oneway'], ['literal', [1, -1]]], cls(...HEAVY, 'minor')], minzoom:15.500, layout:{ 'symbol-placement':'line', 'symbol-spacing':160, 'icon-image':'art:arrow', 'icon-size':['interpolate', ['linear'], ['zoom'], 15.500, .6, 18, 1], 'icon-rotate':['match', ['get','oneway'], -1, 180, 0], 'icon-rotation-alignment':'map' }, paint:{ 'icon-opacity':.75 } });
   // Рисунки: деревья, домики, волны. Точки для них считает decorate()
   L.push({ id:'decor', type:'symbol', source:'decor', layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ length:17 }, (_, i) => [i + 5, ['get','s'], i + 5.999, ['*', ['get','s'], 1.7]]).flat()], 'icon-anchor':'bottom', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'symbol-z-order':'viewport-y', 'icon-padding':0 } });
   L.push({ id:'direct', type:'line', source:'direct', layout:rj, paint:{ 'line-color':C.direct, 'line-width':3.500, 'line-dasharray':[.2, 2] } });
   L.push({ id:'trip0', type:'line', source:'trip', layout:rj, paint:{ 'line-color':C.trip2, 'line-width':zoomed(6, 9, 13, 13, 18, 26) } });
   L.push({ id:'trip', type:'line', source:'trip', layout:{ 'line-join':'round' }, paint:{ 'line-pattern':'brush:trip', 'line-width':zoomed(6, 6, 13, 9, 18, 19) } });
-  L.push({ id:'tripway', type:'symbol', source:'trip', minzoom:12, layout:{ 'symbol-placement':'line', 'symbol-spacing':110, 'icon-image':'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
-  const halo = { 'text-color':C.ink, 'text-halo-color':C.halo, 'text-halo-width':1.8 };
+  L.push({ id:'tripway', type:'symbol', source:'trip', minzoom:12, layout:{ 'symbol-placement':'line', 'symbol-spacing':110, 'icon-image':C.set && theme !== 'boy' ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
+  const halo = { 'text-color':C.text, 'text-halo-color':C.halo, 'text-halo-width':1.8 };
   add('t-river', 'symbol', 'waterway', { filter:ln, minzoom:9, layout:{ 'symbol-placement':'line', 'symbol-spacing':420, 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(9, 15, 15, 21), 'text-letter-spacing':.08, 'text-max-angle':35 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
   add('t-water', 'symbol', 'water_name', { layout:{ 'symbol-placement':'point', 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(6, 14, 14, 23), 'text-max-width':7 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
   add('t-peak', 'symbol', 'mountain_peak', { filter:['<=', ['get','rank'], 2], minzoom:9, layout:{ 'icon-image':'art:hill', 'icon-size':.62, 'text-field':name, 'text-font':F.hand, 'text-size':15, 'text-anchor':'top', 'text-offset':[0, .8], 'text-max-width':7 }, paint:{ ...halo, 'text-color':C.soft } });
   for (const [id, c, z, a, b] of [['t-minor', ['minor','service','track','path'], 14.500, 12, 16], ['t-major', ['primary','secondary','tertiary','trunk'], 12, 13, 18]])
-    add(id, 'symbol', 'transportation_name', { filter:cls(...c), minzoom:z, layout:{ 'symbol-placement':'line', 'symbol-spacing':350, 'text-field':name, 'text-font':id === 't-major' ? F.strong : F.text, 'text-size':zoomed(z, a, 18, b), 'text-letter-spacing':.03 }, paint:{ ...halo, 'text-halo-color':C.road, 'text-halo-width':2 } });
+    add(id, 'symbol', 'transportation_name', { filter:cls(...c), minzoom:z, layout:{ 'symbol-placement':'line', 'symbol-spacing':350, 'text-field':name, 'text-font':id === 't-major' ? F.strong : F.text, 'text-size':zoomed(z, a, 18, b), 'text-letter-spacing':.03 }, paint:{ 'text-color':C.ink, 'text-halo-color':C.road, 'text-halo-width':2 } });
   add('t-ref', 'symbol', 'transportation_name', { filter:['all', ['<=', ['coalesce', ['get','ref_length'], 9], 6], cls('motorway','trunk','primary')], minzoom:8, layout:{ 'symbol-placement':['step', ['zoom'], 'point', 11, 'line'], 'symbol-spacing':420, 'text-field':['get','ref'], 'text-font':F.strong, 'text-size':12, 'text-rotation-alignment':'viewport', 'icon-image':'art:plate', 'icon-text-fit':'both', 'icon-text-fit-padding':[2, 5, 2, 5], 'icon-rotation-alignment':'viewport' }, paint:{ 'text-color':'#fff' } });
   add('poi', 'symbol', 'poi', { filter:['all', cls('fuel','parking')], minzoom:14.500, layout:{ 'icon-image':['match', ['get','class'], 'fuel', 'art:fuel', 'art:parking'], 'icon-size':.85 } });
   add('t-poi', 'symbol', 'poi', { filter:['all', ['<', ['get','rank'], 12], ['!', cls('fuel','parking')]], minzoom:16, layout:{ 'text-field':name, 'text-font':F.text, 'text-size':12.500, 'text-max-width':8 }, paint:{ ...halo, 'text-color':C.soft } });
@@ -146,6 +194,7 @@ function mapStyle(name, data) {
   return { version:8, sources:{ omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }, decor:geoj(data.decor), direct:geoj(data.direct), trip:geoj(data.trip), places:geoj(data.places) }, layers:L };
 }
 ART.chev = [16, 16, g => g.p('M5 3L11 8L5 13', null, '#fff', 2.600)];
+ART.chev2 = [20, 16, g => { g.p('M3 3L8 8L3 13', null, '#fff', 2.600); at2(g, 14.500, 8, .55, g => { g.x.rotate(-Math.PI / 2); g.p(HEART, '#fff'); }); }];
 ART.plate = [30, 18, g => g.p('M2 3C10 2 20 2 28 2.500C28.500 7 28.500 11 28 15.500C20 16.500 10 16 2.500 15.500C1.500 11 1.500 7 2 3Z', C.shield)];
 
 /* ---------- где рисовать деревья, домики и волны ----------
@@ -177,11 +226,12 @@ function decorate(map, line, force) {
   for (let gy = Math.floor(y0 / step); gy * step < y0 + H; gy++) for (let gx = Math.floor(x0 / step); gx * step < x0 + W; gx++) {
     const r = rnd((gx * 73856093 ^ gy * 19349663 ^ z * 83492791) >>> 0), x = (gx + .15 + r() * .7) * step, y = (gy + .15 + r() * .7) * step, u = r(), v = r(), q = at(x, y); if (!q || q[1] > 90) continue;
     const up = at(x, y - 20 / full); if (!up || up[1] > 90) continue; let kind, s = .6 + r() * .2;
-    if (q[2] > 128) { if (u < .16 && at(x - 20 / full, y)?.[2] > 128 && at(x + 20 / full, y)?.[2] > 128 && up[2] > 128) { kind = v < .06 && z > 9 ? 'boat' : 'waves'; s = kind === 'boat' ? .7 : .8; } }
+    if (q[2] > 128) { if (u < .16 && at(x - 20 / full, y)?.[2] > 128 && at(x + 20 / full, y)?.[2] > 128 && up[2] > 128) { kind = v < (C.set ? .3 : .06) && z > 9 ? 'boat' : 'waves'; s = kind === 'boat' ? .7 : .8; } }
     else if (q[0] > 160) { if (u < .8) { const n = Math.sin(gx * .31) + Math.cos(gy * .27 + gx * .11); kind = n > .35 ? 'fir1' : v < .4 ? 'oak1' : v < .62 ? 'oak2' : v < .85 ? 'oak3' : 'fir1'; if (z < 9) s *= .75; } }
     else if (q[0] > 100) { if (z < 14 && z > 7 && u < .3) { kind = v < .45 ? 'home1' : v < .75 ? 'home2' : 'home3'; s = .5 + r() * .12; } else if (z > 13 && u < .1) kind = v < .5 ? 'oak1' : 'oak3'; }
     else if (q[0] > 40) { if (u < .1) kind = v < .4 ? 'oak1' : v < .7 ? 'oak3' : 'grass'; }
-    else if (u < .05) kind = v < .3 ? 'oak3' : v < .5 ? 'oak1' : 'grass';
+    else if (u < (C.set ? .1 : .05)) kind = v < .3 ? 'oak3' : v < .5 ? 'oak1' : 'grass';
+    const T = C.set; if (T && kind) { const pick = a => a[v * a.length | 0]; if (kind === 'boat') { kind = T.water; s = .8; } else if (/^(oak|fir)/.test(kind)) kind = q[0] > 160 ? pick(T.wood) : pick(T.grass); else if (kind === 'grass') kind = pick(T.field); if (/^(bow|heart|star|butterfly|cherries|flower|lavender|tent|campfire|compass)$/.test(kind)) s = .62 + r() * .2; }
     if (kind) out.push({ type:'Feature', properties:{ k:kind, s:+s.toFixed(2) }, geometry:{ type:'Point', coordinates:unmerc(x, y) } });
     if (out.length > 2600) break;
   }
