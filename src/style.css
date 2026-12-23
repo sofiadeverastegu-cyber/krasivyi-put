@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e2421);--ink:light-dark(#10312d,#eef6f3);--soft:light-dark(#4d6b66,#a5c2bb);--line:light-dark(#d5e2de,#2b4742);--tint:light-dark(#eaf4f0,#17332f);--pine:light-dark(#0c5a4f,#5fd0ba);--onpine:light-dark(#fff,#08211d);--hot:#f0452b;--sun:#ffc52e}
+html{color-scheme:light dark}:root{--bg:light-dark(#fff,#0e2421);--ink:light-dark(#10312d,#eef6f3);--soft:light-dark(#4d6b66,#a5c2bb);--line:light-dark(#d5e2de,#2b4742);--tint:light-dark(#eaf4f0,#17332f);--pine:light-dark(#0c5a4f,#5fd0ba);--onpine:light-dark(#fff,#08211d);--hot:#f0452b;--sun:#ffc52e}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -113,3 +113,28 @@ h1{font-size:24px}
 .pin{width:17px;height:17px;border-width:2px}.pin.on{width:38px;height:38px;border-width:3px}.pin.a,.pin.b{width:22px;height:22px;border-width:6px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- рисованный вид ---------- */
+:root{--bg:light-dark(#fdf6e6,#2a211a);--ink:light-dark(#3a2a20,#f7ead2);--soft:light-dark(#76583f,#cdb593);--line:light-dark(#d9bd8f,#5a4634);--tint:light-dark(#f6e4bd,#3b2e23);--pine:light-dark(#3f6b4f,#a8cf9f);--onpine:light-dark(#fffaf0,#22301f);--hot:#d9432b;--sun:#eab02f}
+:root[data-theme=ink]{--bg:light-dark(#fff,#1b1a19);--ink:light-dark(#171615,#f3f1ec);--soft:light-dark(#55524d,#b9b5ad);--line:light-dark(#bdb9b1,#4a4845);--tint:light-dark(#f0eee9,#2c2a28);--pine:light-dark(#2b2a28,#eceae4);--onpine:light-dark(#fff,#1b1a19);--sun:#d5d2ca}
+body{font-family:KpText,"Golos Text",system-ui,"PingFang SC","Hiragino Sans","Noto Sans",sans-serif}
+h1,h2,dialog h2{font-family:KpTitle,KpText,system-ui,sans-serif;font-weight:400;letter-spacing:.03em}
+h1{font-size:42px}h2{font-size:32px}
+b,.cap,.main,.sum b,#navstop,.track>li{font-family:KpStrong,KpText,system-ui,sans-serif;font-weight:400}
+.main,.quiet,.ends,.chips button,#modes button,.box,.card,.grid .cell,#geomsg,#status,select,textarea,.name,#navstop,.float{border-radius:16px 11px 18px 10px/11px 17px 10px 16px}
+.ends,.chips button,select,textarea,.name{border:1.6px solid var(--line)}
+.main{box-shadow:2px 3px 0 light-dark(#3a2a2033,#0006)}
+.me.go{width:46px;height:46px;background:none;border:0;box-shadow:none;border-radius:0}.me.go svg{width:100%;filter:drop-shadow(0 2px 2px #0006)}.me.go path{fill:#1f6fd1;stroke:#fff;stroke-width:3.500;stroke-linejoin:round}
+#nav>div{border-radius:22px 17px 24px 16px/17px 23px 16px 22px}
+#turn{padding:12px 16px!important;border:2.500px solid #fffaf0}
+#turn .now{display:flex;align-items:center;gap:14px}#turn .now>div:not(.then){flex:1}
+#turn b{display:block;font-size:42px;line-height:1}#turn .now span{display:block;font-size:21px;line-height:1.15;margin-top:3px}
+.arw{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;flex:none}.arw.off{opacity:.38}
+#turn .now>.arw{width:74px;height:74px;stroke-width:4.200}
+.then{border-inline-start:2px solid #ffffff55;padding-inline-start:10px}.then .arw{width:38px;height:38px}
+.sign{display:block;margin-top:9px;padding:7px 12px;border-radius:8px;background:#fffaf0;color:#24402f;font-size:19px;line-height:1.2}.sign i{font-style:normal;background:#24402f;color:#fff;border-radius:5px;padding:1px 7px;margin-inline-end:8px}
+.lanes{display:flex;gap:0;margin-top:10px;background:#22302866;border-radius:10px;padding:5px 2px;justify-content:center;max-width:100%;overflow:hidden}
+.lanes span{display:flex;justify-content:center;min-width:44px;padding:3px 6px;border-inline-start:2px dashed #ffffff66}.lanes span:first-child{border:0}.lanes .ok{color:#ffd34d}.lanes .arw{width:34px;height:34px}.lanes .arw+.arw{margin-inline-start:-16px}
+#limit{align-self:flex-start;margin:auto 0 12px 2px;inset-inline-start:16px;width:72px;height:72px;border-radius:50%;background:#fff;border:9px solid #d8232a;color:#111;font:700 27px/54px "Golos Text",system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px #0004}
+#navbar{padding:12px 16px!important;gap:10px}#eta{flex:1 1 100%;font-size:19px}#navbar .quiet{flex:1}
+body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{display:none}

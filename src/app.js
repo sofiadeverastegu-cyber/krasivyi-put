@@ -239,13 +239,14 @@ function osrmType(s) {
   return { uturn:12, 'sharp right':11, right:10, 'slight right':9, 'slight left':16, left:15, 'sharp left':14 }[d];
 }
 async function roadOSRM(points) {
-  const j = await osrm('route', points, { overview:'false', geometries:'polyline6', steps:'true' }), r = j.routes[0], line = [], steps = [], legs = [];
+  const j = await osrm('route', points, { overview:'false', geometries:'polyline6', steps:'true' }), r = j.routes[0], line = [], steps = [], legs = [], lanes = [];
   r.legs.forEach((L, k) => {
     for (const s of L.steps) { const g = decode(s.geometry), i = Math.max(0, line.length - 1), type = osrmType(s); line.push(...(line.length ? g.slice(1) : g));
-      if (type && !(k && type === 1)) steps.push({ i:type === 4 ? line.length - 1 : i, type, n:s.maneuver.exit, street:[s.name, s.ref].filter(Boolean).join(' / ') }); }
+      for (const x of s.intersections || []) if (x.lanes?.some(l => l.valid) && x.lanes.some(l => l.indications.some(d => d !== 'none'))) { let q = i, m = 1e9; for (let n = i; n < line.length; n++) { const d = hav(line[n], x.location); if (d < m) { m = d; q = n; } if (d < 2) break; } if (x.lanes.some(l => !l.valid) || x === s.intersections[0]) lanes.push({ i:q, turn:x === s.intersections[0] && type > 0, dir:s.maneuver.modifier, l:x.lanes.map(l => [l.indications.filter(d => d !== 'none'), l.valid]) }); }
+      if (type && !(k && type === 1)) steps.push({ i:type === 4 ? line.length - 1 : i, type, dir:s.maneuver.modifier, n:s.maneuver.exit, dest:s.destinations || '', exit:s.exits || '', street:[s.name, s.ref].filter(Boolean).join(' / ') }); }
     legs.push({ time:L.duration, dist:L.distance });
   });
-  return { src:'o', line, cum:cumul(line), steps, legs, time:r.duration, dist:r.distance };
+  return { src:'o', line, cum:cumul(line), lanes, steps, legs, time:r.duration, dist:r.distance };
 }
 // Основной сервер зависит от транспорта, второй подстраховывает там, где дороги те же
 async function road(points, fast) {
@@ -459,27 +460,33 @@ function lazyPhotos(root) {
 }
 
 /* ---------- карта ---------- */
-const map = new maplibregl.Map({ container:'map', style:API.style, center:[20.6, 44.2], zoom:6.4, attributionControl:{ compact:true } });
+const lines = { direct:[], trip:[] }; let ready = false, pins = [], me = null, places = [];
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+if (store.get('theme') === 'ink') theme = 'ink'; document.documentElement.dataset.theme = theme;
+const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{}, layers:[{ id:'land', type:'background', paint:{ 'background-color':C.land } }] }, center:[20.6, 44.2], zoom:6.4, maxPitch:60, attributionControl:{ compact:true } });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
-const lines = { direct:[], trip:[] }; let ready = false, pins = [], me = null;
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
-function setLine(k, c) { lines[k] = c; if (ready) map.getSource(k).setData(gj(c)); }
-map.on('load', () => {
-  for (const k of ['direct','trip']) map.addSource(k, { type:'geojson', data:gj(lines[k]) });
-  const j = { 'line-cap':'round', 'line-join':'round' };
-  map.addLayer({ id:'direct', type:'line', source:'direct', layout:j, paint:{ 'line-color':'#5d7873', 'line-width':4, 'line-dasharray':[1, 1.8] } });
-  map.addLayer({ id:'trip0', type:'line', source:'trip', layout:j, paint:{ 'line-color':'#fff', 'line-width':10 } });
-  map.addLayer({ id:'trip', type:'line', source:'trip', layout:j, paint:{ 'line-color':'#f0452b', 'line-width':6 } });
-  ready = true; mapLang();
-  if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-});
-// Просмотр файла внутри других приложений закрывает доступ к сети: объясняем, а не показываем пустую карту
-map.on('error', e => { if (ready || !/styles\/liberty/.test(e.error?.message + e.error?.url)) return; const n = $('#nomap'); n.textContent = t('eNoMap'); n.hidden = false; });
-function mapLang() {
-  if (!ready) return; const k = lang === 'sr' ? 'name:sr-Latn' : 'name:' + lang;
-  for (const l of map.getStyle().layers) if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] || '').includes('name'))
-    map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', k], ['get', 'name:' + lang], ['get', 'name_' + lang], ['get', 'name']]);
+function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(c)); decorate(map, tripLine(), true); } }
+const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
+const placeName = x => (lang === 'ru' ? x[6] || x[7] : lang === 'sr' ? x[7] || x[8] : x[9] || x[7]) || x[6] || x[7] || x[8] || x[9];
+const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cave','ruins','palace'];
+const placesGJ = () => ({ type:'FeatureCollection', features:places.map((x, i) => ({ type:'Feature', properties:{ i, c:KINDS[x[3]], n:x[4], t:placeName(x) }, geometry:{ type:'Point', coordinates:[x[1], x[2]] } })) });
+const nameExpr = () => { const k = lang === 'sr' ? 'name:sr-Latn' : 'name:' + lang; return ['coalesce', ['get', k], ['get', 'name:' + lang], ['get', 'name_' + lang], ['get', 'name']]; };
+// Стиль собирается заново при смене языка или красок; надписи рисуются своими шрифтами, поэтому сначала ждём их
+const fontsReady = Promise.race([Promise.all(['KpTitle','KpText','KpStrong','KpHand'].map(f => document.fonts.load(`24px ${f}`, 'Aačš Жђљ'))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+let styled = '';
+async function mapLang() {
+  const key = lang + theme; if (styled === key) return; styled = key; await fontsReady; if (styled !== key) return; ready = false;
+  map.setStyle(mapStyle(nameExpr(), { decor:{ type:'FeatureCollection', features:[] }, direct:gj(lines.direct), trip:gj(lines.trip), places:placesGJ() }), { diff:false });
 }
+map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return; const a = mapImage(e.id.replace(/^art:/, 'art:')); if (a) map.addImage(e.id, ...a); });
+map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); decorAt = null; });
+let decorT = 0; const decorLater = (force, ms = 250) => { clearTimeout(decorT); decorT = setTimeout(() => ready && decorate(map, tripLine(), force), ms); };
+map.on('moveend', () => decorLater(false)); map.on('sourcedata', e => { if (e.sourceId === 'omt' && e.tile) decorLater(true, 350); });
+map.once('style.load', () => { if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
+// Просмотр файла внутри других приложений закрывает доступ к сети: объясняем, а не показываем пустую карту
+map.on('error', e => { if (!/openfreemap\.org\/planet/.test(e.error?.message + e.error?.url) || map.isSourceLoaded?.('omt')) return; const n = $('#nomap'); n.textContent = t('eNoMap'); n.hidden = false; });
+fetch('places.json').then(r => r.json()).then(j => { places = j; if (ready) { map.getSource('places').setData(placesGJ()); decorLater(true); } }).catch(() => {});
 function fit(c) { const b = c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])); map.fitBounds(b, { padding:Math.min(70, innerWidth / 8), maxZoom:14 }); }
 function pin(p, cls, title, onclick, bg) {
   const e = document.createElement(onclick ? 'button' : 'div'); e.className = 'pin ' + cls; if (title) { e.title = title; e.ariaLabel = title; }
@@ -573,7 +580,7 @@ const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
 function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function startNav(demo) {
   const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
-  const e = document.createElement('div'); e.className = 'me'; me = new maplibregl.Marker({ element:e }).setLngLat(T.line[0]).addTo(map);
+  const e = document.createElement('div'); e.className = 'me go'; e.innerHTML = '<svg viewBox="0 0 48 48"><path d="M24 3L43 43L24 34L5 43Z"/></svg>'; me = new maplibregl.Marker({ element:e, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(T.line[0]).addTo(map);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
   if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
   else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
@@ -586,17 +593,45 @@ function onPos(p, acc = 0, first) {
   const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
   nav.left = nav.left.filter(x => !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
   const end = left < 30;
-  $('#turn').innerHTML = `${end ? '' : `${esc(t('in_'))} ${dist(d)} · `}${esc(end ? t('t_arrive') : turnText(s))}<small>${esc(end ? st.to.name : s.street || nav.left[0]?.name || st.to.name)}</small>`;
+  drawTurn(T, s, k, d, end, pr.at);
   const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
   if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
   const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
-  if (!nav.held) map.jumpTo({ center:me.getLngLat(), zoom:z });
+  const brg = heading(T, pr.at); me.setRotation(brg); nav.brg = brg; limitAt(p, brg, pr.d < 45);
+  if (!nav.held) { if (nav.demo) map.jumpTo({ center:me.getLngLat(), zoom:z, bearing:0, pitch:0 }); else map.easeTo({ center:me.getLngLat(), zoom:d < 250 ? 17 : z, bearing:brg, pitch:45, padding:{ top:innerHeight * .38, bottom:0, left:0, right:0 }, duration:first ? 0 : 950, easing:x => x }); }
+}
+// Куда смотрит дорога в этой точке: по ней разворачиваем карту
+function heading(T, at) { const pt = a => { a = Math.min(Math.max(a, 0), T.cum.at(-1)); const i = Math.max(1, T.cum.findIndex(c => c >= a)), u = (a - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); }; return bearing(pt(at - 4), pt(at + 22)); }
+const bearing = (a, b) => (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+// Стрелки манёвров и полос нарисованы на сетке 32×32, стебель снизу
+const ARW = { straight:'M16 29V5M9 12L16 4L23 12', right:'M10 29V17C10 13 12 11 16 11H26M20 4L27 11L20 18', left:'M22 29V17C22 13 20 11 16 11H6M12 4L5 11L12 18', 'slight right':'M12 29V19C12 16 13 14 15 12L23 5M14 4.500L23.500 4.500L23.500 14', 'slight left':'M20 29V19C20 16 19 14 17 12L9 5M18 4.500L8.500 4.500L8.500 14',
+  'sharp right':'M9 29V8C9 5 12 4 14 7L24 20M25 10V21H14', 'sharp left':'M23 29V8C23 5 20 4 18 7L8 20M7 10V21H18', uturn:'M23 29V12C23 3 10 3 10 12V22M4 16L10 23L16 16', arrive:'M9 29V4M9 5H25L21 10.500L25 16H9',
+  ring:'M16 30V23M16 23A8 8 0 1 1 23 17M27 11L23.500 18L17 14' };
+const arw = (d, on = true) => `<svg class="arw${on ? '' : ' off'}" viewBox="0 0 32 32" aria-hidden="true"><path d="${ARW[d] || ARW.straight}"/></svg>`;
+const DIR = { 4:'arrive', 5:'arrive', 6:'arrive', 9:'slight right', 10:'right', 11:'sharp right', 12:'uturn', 13:'uturn', 14:'sharp left', 15:'left', 16:'slight left', 18:'slight right', 19:'slight left', 20:'slight right', 21:'slight left', 23:'slight right', 24:'slight left', 26:'ring', 37:'slight right', 38:'slight left' };
+const dirOf = s => DIR[s.type] || (s.type === 25 && ARW[s.dir] ? s.dir : 'straight');
+function drawTurn(T, s, k, d, end, at) {
+  const far = T.lanes?.find(x => x.turn && x.i === s.i && d < 400) || T.lanes?.find(x => T.cum[x.i] > at - 5 && T.cum[x.i] - at < (x.turn && s.type >= 18 && s.type <= 24 && d > 400 ? 1500 : 500) && T.cum[x.i] <= T.cum[s.i] + 5), next = !end && T.steps[k + 1], gap = next ? T.cum[next.i] - T.cum[s.i] : 1e9;
+  const h = `<div class="now">${arw(end ? 'arrive' : dirOf(s))}<div><b>${end ? esc(t('t_arrive')) : dist(d)}</b><span>${esc(end ? st.to.name : turnText(s))}</span></div>${gap < 250 && !end ? `<div class="then">${arw(dirOf(next))}</div>` : ''}</div>`
+    + (!end && (s.dest || s.exit) ? `<div class="sign">${s.exit ? `<i>${esc(s.exit)}</i>` : ''}${esc(s.dest.replace(/^[^:]*: /, m => m).split(',').slice(0, 3).join(', '))}</div>` : !end && s.street ? `<small>${esc(s.street)}</small>` : '')
+    + (far ? `<div class="lanes">${far.l.map(([dirs, ok]) => { const main = ok && dirs.includes(far.dir) ? far.dir : dirs[0] || 'straight'; return `<span class="${ok ? 'ok' : ''}">${arw(main, ok)}${dirs.filter(x => x !== main).slice(0, 1).map(x => arw(x, false)).join('')}</span>`; }).join('')}</div>` : '');
+  if (nav.html !== h) { nav.html = h; $('#turn').innerHTML = h; }
+}
+// Ограничения скорости лежат рядом с сайтом клетками по 0,1°. Где в OpenStreetMap знака нет, ничего не показываем
+const roadCells = {}; const roadCell = k => roadCells[k] ??= fetch(`roads/${k}.json`).then(r => r.ok ? r.json() : { v:[] }).then(j => roadCells[k].data = j.v.map(([f, b, d]) => { let x = d[0], y = d[1]; const P = [[x / 1e5, y / 1e5]]; for (let i = 2; i < d.length; i += 2) P.push([(x += d[i]) / 1e5, (y += d[i + 1]) / 1e5]); return [f, b, P]; })).catch(() => { setTimeout(() => delete roadCells[k], 15000); });
+function limitAt(p, brg, on) {
+  const k = `${Math.floor(p[0] * 10)}_${Math.floor(p[1] * 10)}`, c = roadCell(k); let best = 14, v = 0, kx = Math.cos(p[1] * Math.PI / 180) * 111320, ky = 110540;
+  if (on && c.data && DRIVE.includes(st.mode)) for (const [f, b, P] of c.data) for (let i = 1; i < P.length; i++) {
+    const ax = (P[i-1][0] - p[0]) * kx, ay = (P[i-1][1] - p[1]) * ky, dx = (P[i][0] - P[i-1][0]) * kx, dy = (P[i][1] - P[i-1][1]) * ky; if (Math.abs(ax) > 3000 || Math.abs(ay) > 3000) break;
+    const u = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), q = Math.hypot(ax + u * dx, ay + u * dy); if (q >= best) continue;
+    const a = Math.abs(((Math.atan2(dx, dy) * 180 / Math.PI - brg + 540) % 360) - 180), w = a < 30 ? f : a > 150 ? b : null; if (w == null) continue; best = q; v = w; }
+  $('#limit').hidden = !v; $('#limit').textContent = v || '';
 }
 async function reroute(p) {
   if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
   try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
-function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = true; map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
 
 /* ---------- парковка ---------- */
@@ -637,7 +672,6 @@ function paintCar() {
 }
 
 /* ---------- запуск ---------- */
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 function paint() {
   document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); document.querySelectorAll('input[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
