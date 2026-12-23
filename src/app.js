@@ -470,7 +470,7 @@ const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{},
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
 map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; d.innerHTML = '<button type="button" class="look"></button>'; d.firstChild.onclick = () => { theme = theme === 'pink' ? 'color' : 'pink'; store.set('theme', theme); dress(); paintLook(); mapLang(); refreshMine(); }; return d; }, onRemove() {} }, 'top-right');
 // На кнопке нарисовано то, во что карта переоденется
-function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); }
+function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); $('#traffic img').src = artImg('signal'); }
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
 function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(c)); decorate(map, tripLine(), true); } }
 const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
@@ -523,6 +523,14 @@ function drawPins() {
 }
 function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); }
 map.on('click', async e => { if (!st.adding) return; const p = [e.lngLat.lng, e.lngLat.lat]; endAdd(); editPlace(p); });
+
+// Пробки пока смотрим в Google Maps: то же место карты, а если маршрут построен, то он же со всеми остановками
+function trafficURL() {
+  const ll = p => `${p[1].toFixed(5)},${p[0].toFixed(5)}`, c = map.getCenter(), S = st.trip && !st.trip.transit ? st.stops : [];
+  return 'https://www.google.com/maps/' + (st.trip && st.from && st.to ? 'dir/?' + qs({ api:1, origin:ll(st.from.p), destination:ll(st.to.p), travelmode:'driving', ...(S.length ? { waypoints:S.map(s => ll(s.p)).join('|') } : {}) })
+    : '@?' + qs({ api:1, map_action:'map', center:ll([c.lng, c.lat]), zoom:Math.round(Math.min(20, map.getZoom() + 1)), layer:'traffic' }));
+}
+$('#traffic').addEventListener('click', e => { e.currentTarget.href = trafficURL(); });
 
 /* ---------- карточка места ---------- */
 const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });

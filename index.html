@@ -198,6 +198,9 @@ body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{d
 .row .main{min-width:max-content}
 dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 @media(max-width:820px){:root[data-theme=pink] h1{font-size:27px;white-space:nowrap}:root[data-theme=pink] h1::after{width:28px;height:26px;margin-inline-start:5px}header select{max-width:118px}}
+#traffic{position:fixed;top:12px;inset-inline-start:432px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:16px 11px 18px 10px/11px 17px 10px 16px;background:var(--bg);color:var(--ink);text-decoration:none;font-family:KpStrong,KpText,system-ui,sans-serif;box-shadow:0 0 0 2px var(--line)}
+#traffic img{height:28px}:root[data-theme=pink] #traffic{border-radius:22px}body.navon #traffic{display:none}#nomap:not([hidden])~#traffic{top:90px}
+@media(max-width:820px){#traffic{inset-inline-start:12px}}
 </style>
 </head>
 <body>
@@ -226,6 +229,7 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
   <section id="mine"></section>
   <footer><p data-t="free"></p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener">Valhalla</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a> · <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> · <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p></footer>
 </aside>
+<a id="traffic" target="_blank" rel="noopener" href="https://www.google.com/maps"><img alt=""><span data-t="traffic"></span></a>
 <button id="addplace" class="float"></button>
 <div id="nav" hidden><div id="turn"></div><div id="speedcam" hidden></div><b id="limit" hidden></b><div id="navbar"><span id="eta"></span><button id="navpark" class="quiet" data-t="parkedHere" hidden></button><button id="navstop" data-t="stop"></button></div></div>
 <div id="hint" hidden></div>
@@ -362,6 +366,7 @@ eNoMap:['Карта не загружается. Проверьте интерн
 parkedHere:['Запомнить парковку здесь','Save parking spot here','Zapamti parking ovde','记住停车位置','Guardar aparcamiento aquí','Mémoriser le stationnement ici','Parkplatz hier merken','Salva il parcheggio qui','Salvar estacionamento aqui','Park yerini kaydet','احفظ مكان الركن هنا','ここを駐車場所として保存'],
 carParked:['Моя машина','My car','Moj auto','我的车','Mi coche','Ma voiture','Mein Auto','La mia auto','Meu carro','Arabam','سيارتي','私の車'],
 backToCar:['Вернуться к машине','Back to my car','Nazad do auta','返回停车处','Volver al coche','Retourner à la voiture','Zurück zum Auto','Torna all’auto','Voltar ao carro','Arabaya dön','العودة إلى السيارة','車に戻る'],
+traffic:['Пробки','Traffic','Gužve','路况','Tráfico','Trafic','Verkehr','Traffico','Trânsito','Trafik','حركة المرور','渋滞'],
 look:['Сменить стиль','Change style','Promeni stil','切换风格','Cambiar estilo','Changer de style','Stil wechseln','Cambia stile','Mudar estilo','Tarzı değiştir','تغيير النمط','スタイルを変更'],
 locating:['Определяю, где вы…','Finding where you are…','Tražim gde ste…','正在定位…','Buscando tu ubicación…','Localisation en cours…','Standort wird ermittelt…','Cerco la tua posizione…','Buscando sua localização…','Konumunuz bulunuyor…','جارٍ تحديد موقعك…','現在地を取得中…'],
 eDenied:['Доступ к геопозиции закрыт, поэтому я не вижу, где вы. Можно ввести адрес в поле «Откуда».','Location access is off, so I cannot see where you are. You can type an address in “From”.','Pristup lokaciji je isključen. Možete upisati adresu u polje „Odakle“.','定位权限已关闭，您可以在“起点”中输入地址。','El acceso a la ubicación está desactivado. Puedes escribir una dirección en «Desde».','L’accès à la position est désactivé. Saisissez une adresse dans « Départ ».','Der Standortzugriff ist aus. Sie können bei „Start“ eine Adresse eingeben.','L’accesso alla posizione è disattivato. Puoi scrivere un indirizzo in «Partenza».','O acesso à localização está desativado. Digite um endereço em “De”.','Konum erişimi kapalı. “Nereden” alanına adres yazabilirsiniz.','الوصول إلى الموقع مغلق. يمكنك كتابة عنوان في خانة «من».','位置情報がオフです。「出発地」に住所を入力できます。'],
@@ -2255,7 +2260,7 @@ const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{},
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
 map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; d.innerHTML = '<button type="button" class="look"></button>'; d.firstChild.onclick = () => { theme = theme === 'pink' ? 'color' : 'pink'; store.set('theme', theme); dress(); paintLook(); mapLang(); refreshMine(); }; return d; }, onRemove() {} }, 'top-right');
 // На кнопке нарисовано то, во что карта переоденется
-function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); }
+function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); $('#traffic img').src = artImg('signal'); }
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
 function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(c)); decorate(map, tripLine(), true); } }
 const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
@@ -2308,6 +2313,14 @@ function drawPins() {
 }
 function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); }
 map.on('click', async e => { if (!st.adding) return; const p = [e.lngLat.lng, e.lngLat.lat]; endAdd(); editPlace(p); });
+
+// Пробки пока смотрим в Google Maps: то же место карты, а если маршрут построен, то он же со всеми остановками
+function trafficURL() {
+  const ll = p => `${p[1].toFixed(5)},${p[0].toFixed(5)}`, c = map.getCenter(), S = st.trip && !st.trip.transit ? st.stops : [];
+  return 'https://www.google.com/maps/' + (st.trip && st.from && st.to ? 'dir/?' + qs({ api:1, origin:ll(st.from.p), destination:ll(st.to.p), travelmode:'driving', ...(S.length ? { waypoints:S.map(s => ll(s.p)).join('|') } : {}) })
+    : '@?' + qs({ api:1, map_action:'map', center:ll([c.lng, c.lat]), zoom:Math.round(Math.min(20, map.getZoom() + 1)), layer:'traffic' }));
+}
+$('#traffic').addEventListener('click', e => { e.currentTarget.href = trafficURL(); });
 
 /* ---------- карточка места ---------- */
 const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
