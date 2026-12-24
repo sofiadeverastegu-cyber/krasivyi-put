@@ -94,6 +94,9 @@ const TEX = {
 const brush = (col, seed) => sketch(96, 16, g => { const r = rnd(seed), A = [], B = [], n = 24; for (let i = 0; i < n; i++) { A.push(1 + r() * 2.200); B.push(15 - r() * 2.200); } A.push(A[0]); B.push(B[0]);
   g.x.beginPath(); A.forEach((y, i) => g.x.lineTo(i * 4, y)); B.reverse().forEach((y, i) => g.x.lineTo(96 - i * 4, y)); g.x.fillStyle = col; g.x.fill();
   g.x.globalAlpha = .16; g.x.strokeStyle = '#fff'; g.x.lineWidth = .8; for (let i = 0; i < 7; i++) { const a = 6 + r() * 60, y = 4 + r() * 8; g.x.beginPath(); g.x.moveTo(a, y); g.x.lineTo(a + 10 + r() * 14, y + r() - .5); g.x.stroke(); } }, 2);
+// Камера со знаком ограничения и камера со светофором
+for (let v = 20; v <= 130; v += 10) ART['cam' + v] = [58, 32, g => { at2(g, 0, 4, 1, ART.camera[2]); const x = g.x; x.beginPath(); x.arc(42, 16, 13, 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#d8232a'; x.lineWidth = 4; x.stroke(); x.fillStyle = '#111'; x.font = `bold ${v > 99 ? 11 : 14}px Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(v, 42, 16.500); }];
+ART.camred = [48, 32, g => { at2(g, 0, 4, 1, ART.camera[2]); at2(g, 31, 2, 1, ART.signal[2]); }];
 const artURL = {}; const artImg = k => artURL[theme + k] ??= sketch(ART[k][0], ART[k][1], ART[k][2]).toDataURL();
 function mapImage(id) {
   const [k, n] = id.split(':'), c = k === 'tex' ? sketch(128, 128, TEX[n], 2) : k === 'brush' ? brush(C[n], 7) : ART[n] ? sketch(ART[n][0], ART[n][1], ART[n][2], 2) : null; if (!c) return;
@@ -145,7 +148,7 @@ function mapStyle(name, data) {
   L.push({ id:'tripway', type:'symbol', source:'trip', minzoom:12, layout:{ 'symbol-placement':'line', 'symbol-spacing':110, 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
   // Во время езды стрелочки стоят на своих местах точками, иначе они ползли бы вместе с укорачивающейся линией
   L.push({ id:'ahead', type:'symbol', source:'ahead', layout:{ 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-rotate':['get','b'], 'icon-rotation-alignment':'map', 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
-  L.push({ id:'signs', type:'symbol', source:'signs', minzoom:13, layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['linear'], ['zoom'], 13, .55, 17, 1.100], 'icon-anchor':'bottom', 'icon-offset':[16, 0], 'icon-allow-overlap':true } });
+  L.push({ id:'signs', type:'symbol', source:'signs', minzoom:13, layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['linear'], ['zoom'], 13, .55, 17, 1.100], 'icon-anchor':'bottom-left', 'icon-offset':[8, 0], 'icon-allow-overlap':true } });
   const halo = { 'text-color':C.ink, 'text-halo-color':C.halo, 'text-halo-width':1.8 };
   add('t-river', 'symbol', 'waterway', { filter:ln, minzoom:9, layout:{ 'symbol-placement':'line', 'symbol-spacing':420, 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(9, 15, 15, 21), 'text-letter-spacing':.08, 'text-max-angle':35 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
   add('t-water', 'symbol', 'water_name', { layout:{ 'symbol-placement':'point', 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(6, 14, 14, 23), 'text-max-width':7 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });

@@ -483,7 +483,9 @@ function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(
 const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
 const placeName = x => (lang === 'ru' ? x[6] || x[7] : lang === 'sr' ? x[7] || x[8] : x[9] || x[7]) || x[6] || x[7] || x[8] || x[9];
 const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cave','ruins','palace'];
-let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? 'camera' : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
+// Камера: x.cam складывается из 1 (скорость), 2 (красный свет) и 4 (средняя скорость), x.lim ограничение
+const camArt = x => x.cam === 2 ? 'camred' : x.lim ? 'cam' + x.lim : 'camera', camText = x => t(x.cam & 4 ? 'camA' : x.cam === 3 ? 'camB' : x.cam === 2 ? 'camR' : 'camS');
+let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? camArt(x) : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
 const gjs = features => ({ type:'FeatureCollection', features });
 const setSrc = (k, d) => { if (ready) map.getSource(k)?.setData(d); };
 // Места, которые уже стоят на маршруте отдельными отметками, второй раз не рисуем
@@ -619,14 +621,36 @@ function trimLine(T, at, z) {
 }
 const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'t_arrive',7:'t_cont',8:'t_cont',9:'t_sr',10:'t_r',11:'t_hr',12:'t_u',13:'t_u',14:'t_hl',15:'t_l',16:'t_sl',17:'t_cont',18:'t_xr',19:'t_xl',20:'t_xr',21:'t_xl',22:'t_cont',23:'t_kr',24:'t_kl',25:'t_merge',26:'t_ring',27:'t_cont',28:'t_ferry',29:'t_cont',37:'t_merge',38:'t_merge' };
 const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
-function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+// Голос. Системный голос iPhone останавливает музыку, поэтому фразы записаны заранее (voice/) и звучат поверх неё. Для остальных языков говорит телефон
+const VOICED = ['ru','en','sr','es','fr','de','it','pt']; let voiceOn = store.get('voice') !== '0', actx = null, talk = [], sayNo = 0; const voices = {};
+// Разрешение на звук браузер даёт только в момент нажатия
+function wakeAudio() {
+  if (!voiceOn || !VOICED.includes(lang)) return; try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch {}
+  try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(() => {}); loadVoice(lang); } catch {}
+}
+const loadVoice = l => voices[l] ??= Promise.all([fetch(`voice/${l}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(`voice/${l}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no)))]).then(([map, buf]) => ({ map, buf })).catch(e => { console.warn('voice', e); setTimeout(() => delete voices[l], 5000); return null; });
+function hush() { sayNo++; talk.forEach(s => { try { s.stop(); } catch {} }); talk = []; window.speechSynthesis?.cancel(); }
+async function say(keys, text) {
+  if (!voiceOn) return; hush(); const no = sayNo;
+  if (VOICED.includes(lang) && actx) {
+    if (actx.state !== 'running') actx.resume().catch(() => {}); const v = await loadVoice(lang); if (no !== sayNo || !v) return;
+    let at = actx.currentTime + .05; for (const k of keys) { const c = v.map[k]; if (!c) continue; const s = actx.createBufferSource(); s.buffer = v.buf; s.connect(actx.destination); s.start(at, Math.max(0, c[0] - .02), c[1] + .1); at += c[1] + .1; talk.push(s); }
+    return;
+  }
+  if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.speak(u);
+}
+const sayTurn = (s, d) => { const k = TURN[s.type] || 't_cont', T = turnText(s); say([...(d ? ['in' + Math.min(400, Math.max(50, Math.round(d / 50) * 50))] : []), k === 't_ring' ? k + Math.min(8, s.n || 1) : k], d ? `${t('in_')} ${dist(d)}: ${T}` : T); };
+function paintVoice() { const b = $('#voice'); b.setAttribute('aria-pressed', voiceOn); b.title = b.ariaLabel = t(voiceOn ? 'voiceOff' : 'voiceOn'); b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 12H10L17 6V26L10 20H5Z"/>${voiceOn ? '<path d="M21 12Q24 16 21 20M24.500 8Q30 16 24.500 24"/>' : '<path d="M22 12L29 20M29 12L22 20"/>'}</svg>`; }
+$('#voice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn ? '1' : '0'); paintVoice(); if (!voiceOn) hush(); else { wakeAudio(); if (nav?.s) sayTurn(nav.s); } };
+document.addEventListener('click', () => { if (nav && !nav.demo && actx?.state !== 'running') wakeAudio(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && nav && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function startNav(demo) {
-  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, at:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
+  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, at:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; paintVoice(); if (!demo) wakeAudio(); $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
   const e = document.createElement('div'); e.className = 'me go'; e.innerHTML = '<svg viewBox="0 0 48 48"><path d="M24 3L43 43L24 34L5 43Z"/></svg>'; me = new maplibregl.Marker({ element:e, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(T.line[0]).addTo(map);
   calmMap(true); loadSigns(T);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
   if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
-  else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
+  else { sayTurn(T.steps[0]); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
 }
 function onPos(p, acc = 0, first) {
   if (!nav) return; const { T } = nav, pr = onRoute(T, p);
@@ -635,14 +659,14 @@ function onPos(p, acc = 0, first) {
   const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
   while (nav.left[0]?.must && hav(p, nav.left[0].p) < 120) nav.left.shift(); // дела проезжаем строго по порядку
   nav.left = nav.left.filter(x => x.must || !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
-  const end = left < 30;
+  const end = left < 30; nav.s = s;
   drawTurn(T, s, k, d, end, pr.at);
   const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
-  if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
+  if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; sayTurn(s, lim === 400 && d); break; }
   const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
   if (pr.d < 45) trimLine(T, pr.at, z);
   const brg = heading(T, pr.at); me.setRotation(brg); nav.brg = brg; limitAt(p, brg, pr.d < 45);
-  const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg('camera')}">${dist(Math.max(0, cam.at - pr.at))}`;
+  const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg(cam.cam & 2 ? 'camred' : 'camera')}">${cam.lim ? `<i>${cam.lim}</i>` : ''}<span><b>${dist(Math.max(0, cam.at - pr.at))}</b>${esc(camText(cam))}</span>`;
   if (!nav.held) { if (nav.demo) map.jumpTo({ center:me.getLngLat(), zoom:z, bearing:0, pitch:0 }); else map.easeTo({ center:me.getLngLat(), zoom:d < 250 ? 17 : z, bearing:brg, pitch:45, padding:{ top:innerHeight * .38, bottom:0, left:0, right:0 }, duration:first ? 0 : 950, easing:x => x }); }
 }
 // Куда смотрит дорога в этой точке: по ней разворачиваем карту
@@ -668,7 +692,13 @@ const roadCells = {}; const roadCell = k => roadCells[k] ??= fetch(`roads/${k}.j
 async function loadSigns(T) {
   signs = []; setSrc('signs', signsGJ()); if (!DRIVE.includes(st.mode)) return;
   const keys = [...new Set(T.line.map(p => `${Math.floor(p[0] * 10)}_${Math.floor(p[1] * 10)}`))]; await pool(keys.map(k => () => roadCell(k)), 6); if (nav?.T !== T) return;
-  const seen = new Set(); for (const k of keys) for (const [cam, x, y] of roadCells[k]?.n || []) { const p = [x / 1e5, y / 1e5], q = project(T.line, T.cum, p); if (q.d > (cam ? 18 : 6)) continue; const id = cam + ':' + Math.round(q.at / 45); if (seen.has(id)) continue; seen.add(id); signs.push({ cam, p, at:q.at }); }
+  const seen = new Set(), found = []; for (const k of keys) for (const [cam, x, y, lim, x2, y2] of roadCells[k]?.n || []) {
+    const p = [x / 1e5, y / 1e5], q = project(T.line, T.cum, p); if (q.d > (cam === 1 || cam === 3 ? 18 : cam ? 10 : 6)) continue;
+    if (cam === 2) { const e = project(T.line, T.cum, [x2 / 1e5, y2 / 1e5]); if (e.d > 10 || e.at <= q.at || e.at - q.at > 250) continue; } // едем через перекрёсток именно так, как смотрит камера
+    if (!cam) { const id = Math.round(q.at / 45); if (seen.has(id)) continue; seen.add(id); } found.push({ cam, p, at:q.at, lim:lim || 0 });
+  }
+  // Соседние камеры одного места показываем одним знаком
+  for (const x of found.sort((a, b) => a.at - b.at)) { const o = x.cam && [...signs].reverse().find(y => y.cam && x.at - y.at < 45); if (o && !(o.lim && x.lim && o.lim !== x.lim)) { o.cam |= x.cam; o.lim ||= x.lim; } else signs.push(x); }
   setSrc('signs', signsGJ());
 }
 function limitAt(p, brg, on) {
@@ -680,10 +710,10 @@ function limitAt(p, brg, on) {
   $('#limit').hidden = !v; $('#limit').textContent = v || '';
 }
 async function reroute(p) {
-  if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
+  if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(['offroute'], t('offroute'));
   try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; loadSigns(T); n.last = n.at = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
-function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); hush(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
 
 /* ---------- парковка ---------- */

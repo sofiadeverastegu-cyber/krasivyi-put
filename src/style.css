@@ -167,3 +167,9 @@ body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{d
 .row .main{min-width:max-content}
 dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 @media(max-width:820px){:root[data-theme=pink] h1{font-size:27px;white-space:nowrap}:root[data-theme=pink] h1::after{width:28px;height:26px;margin-inline-start:5px}header select{max-width:118px}}
+#speedcam i{font:700 17px/34px Arial,sans-serif;width:34px;height:34px;box-sizing:content-box;border:5px solid #d8232a;border-radius:50%;text-align:center;color:#111;background:#fff;flex:none}
+#speedcam span{display:block;font-size:16px;line-height:1.15;max-width:170px}#speedcam b{display:block;font-size:22px;line-height:1.1}
+#navbar #eta{flex:1 1 calc(100% - 70px)}#navbar #voice{flex:none;width:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:50%!important;background:var(--pine);color:var(--onpine)}
+#voice svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#voice .f{fill:currentColor}#navbar #voice[aria-pressed=false]{background:var(--tint);color:var(--soft)}
+/* Узкая плашка, чтобы не закрывать стрелку посередине */
+#speedcam{flex-wrap:wrap;width:146px!important;box-sizing:border-box;padding:8px 10px!important;gap:4px 8px}#speedcam span{flex:1 1 100%;font-size:15px}

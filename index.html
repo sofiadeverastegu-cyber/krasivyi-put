@@ -198,6 +198,12 @@ body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{d
 .row .main{min-width:max-content}
 dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 @media(max-width:820px){:root[data-theme=pink] h1{font-size:27px;white-space:nowrap}:root[data-theme=pink] h1::after{width:28px;height:26px;margin-inline-start:5px}header select{max-width:118px}}
+#speedcam i{font:700 17px/34px Arial,sans-serif;width:34px;height:34px;box-sizing:content-box;border:5px solid #d8232a;border-radius:50%;text-align:center;color:#111;background:#fff;flex:none}
+#speedcam span{display:block;font-size:16px;line-height:1.15;max-width:170px}#speedcam b{display:block;font-size:22px;line-height:1.1}
+#navbar #eta{flex:1 1 calc(100% - 70px)}#navbar #voice{flex:none;width:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:50%!important;background:var(--pine);color:var(--onpine)}
+#voice svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#voice .f{fill:currentColor}#navbar #voice[aria-pressed=false]{background:var(--tint);color:var(--soft)}
+/* Узкая плашка, чтобы не закрывать стрелку посередине */
+#speedcam{flex-wrap:wrap;width:146px!important;box-sizing:border-box;padding:8px 10px!important;gap:4px 8px}#speedcam span{flex:1 1 100%;font-size:15px}
 </style>
 </head>
 <body>
@@ -227,7 +233,7 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
   <footer><p data-t="free"></p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener">Valhalla</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a> · <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> · <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p></footer>
 </aside>
 <button id="addplace" class="float"></button>
-<div id="nav" hidden><div id="turn"></div><div id="speedcam" hidden></div><b id="limit" hidden></b><div id="navbar"><span id="eta"></span><button id="navpark" class="quiet" data-t="parkedHere" hidden></button><button id="navstop" data-t="stop"></button></div></div>
+<div id="nav" hidden><div id="turn"></div><div id="speedcam" hidden></div><b id="limit" hidden></b><div id="navbar"><span id="eta"></span><button id="voice" type="button"></button><button id="navpark" class="quiet" data-t="parkedHere" hidden></button><button id="navstop" data-t="stop"></button></div></div>
 <div id="hint" hidden></div>
 <div id="nomap" role="alert" hidden></div>
 <dialog id="dlg"></dialog>
@@ -362,6 +368,12 @@ eNoMap:['Карта не загружается. Проверьте интерн
 parkedHere:['Запомнить парковку здесь','Save parking spot here','Zapamti parking ovde','记住停车位置','Guardar aparcamiento aquí','Mémoriser le stationnement ici','Parkplatz hier merken','Salva il parcheggio qui','Salvar estacionamento aqui','Park yerini kaydet','احفظ مكان الركن هنا','ここを駐車場所として保存'],
 carParked:['Моя машина','My car','Moj auto','我的车','Mi coche','Ma voiture','Mein Auto','La mia auto','Meu carro','Arabam','سيارتي','私の車'],
 backToCar:['Вернуться к машине','Back to my car','Nazad do auta','返回停车处','Volver al coche','Retourner à la voiture','Zurück zum Auto','Torna all’auto','Voltar ao carro','Arabaya dön','العودة إلى السيارة','車に戻る'],
+voiceOff:['Выключить голос','Turn voice off','Isključi glas','关闭语音','Desactivar la voz','Couper la voix','Stimme ausschalten','Disattiva la voce','Desativar a voz','Sesi kapat','إيقاف الصوت','音声をオフ'],
+voiceOn:['Включить голос','Turn voice on','Uključi glas','开启语音','Activar la voz','Activer la voix','Stimme einschalten','Attiva la voce','Ativar a voz','Sesi aç','تشغيل الصوت','音声をオン'],
+camS:['Камера на скорость','Speed camera','Kamera za brzinu','测速摄像头','Radar de velocidad','Radar de vitesse','Blitzer','Autovelox','Radar de velocidade','Hız kamerası','كاميرا سرعة','速度取締カメラ'],
+camR:['Камера на красный свет','Red light camera','Kamera za crveno svetlo','闯红灯摄像头','Cámara de semáforo','Radar de feu rouge','Rotlichtblitzer','Telecamera al semaforo','Câmera de sinal vermelho','Kırmızı ışık kamerası','كاميرا الإشارة الحمراء','信号無視カメラ'],
+camB:['Скорость и красный свет','Speed and red light','Brzina i crveno svetlo','测速和闯红灯','Velocidad y semáforo','Vitesse et feu rouge','Tempo und Rotlicht','Velocità e semaforo','Velocidade e sinal vermelho','Hız ve kırmızı ışık','السرعة والإشارة الحمراء','速度と信号無視'],
+camA:['Средняя скорость на участке','Average speed check','Prosečna brzina na deonici','区间测速','Velocidad media en el tramo','Vitesse moyenne sur la section','Abschnittskontrolle','Velocità media nel tratto','Velocidade média no trecho','Ortalama hız kontrolü','متوسط السرعة','区間速度取締'],
 look:['Сменить стиль','Change style','Promeni stil','切换风格','Cambiar estilo','Changer de style','Stil wechseln','Cambia stile','Mudar estilo','Tarzı değiştir','تغيير النمط','スタイルを変更'],
 locating:['Определяю, где вы…','Finding where you are…','Tražim gde ste…','正在定位…','Buscando tu ubicación…','Localisation en cours…','Standort wird ermittelt…','Cerco la tua posizione…','Buscando sua localização…','Konumunuz bulunuyor…','جارٍ تحديد موقعك…','現在地を取得中…'],
 eDenied:['Доступ к геопозиции закрыт, поэтому я не вижу, где вы. Можно ввести адрес в поле «Откуда».','Location access is off, so I cannot see where you are. You can type an address in “From”.','Pristup lokaciji je isključen. Možete upisati adresu u polje „Odakle“.','定位权限已关闭，您可以在“起点”中输入地址。','El acceso a la ubicación está desactivado. Puedes escribir una dirección en «Desde».','L’accès à la position est désactivé. Saisissez une adresse dans « Départ ».','Der Standortzugriff ist aus. Sie können bei „Start“ eine Adresse eingeben.','L’accesso alla posizione è disattivato. Puoi scrivere un indirizzo in «Partenza».','O acesso à localização está desativado. Digite um endereço em “De”.','Konum erişimi kapalı. “Nereden” alanına adres yazabilirsiniz.','الوصول إلى الموقع مغلق. يمكنك كتابة عنوان في خانة «من».','位置情報がオフです。「出発地」に住所を入力できます。'],
@@ -1668,6 +1680,9 @@ const TEX = {
 const brush = (col, seed) => sketch(96, 16, g => { const r = rnd(seed), A = [], B = [], n = 24; for (let i = 0; i < n; i++) { A.push(1 + r() * 2.200); B.push(15 - r() * 2.200); } A.push(A[0]); B.push(B[0]);
   g.x.beginPath(); A.forEach((y, i) => g.x.lineTo(i * 4, y)); B.reverse().forEach((y, i) => g.x.lineTo(96 - i * 4, y)); g.x.fillStyle = col; g.x.fill();
   g.x.globalAlpha = .16; g.x.strokeStyle = '#fff'; g.x.lineWidth = .8; for (let i = 0; i < 7; i++) { const a = 6 + r() * 60, y = 4 + r() * 8; g.x.beginPath(); g.x.moveTo(a, y); g.x.lineTo(a + 10 + r() * 14, y + r() - .5); g.x.stroke(); } }, 2);
+// Камера со знаком ограничения и камера со светофором
+for (let v = 20; v <= 130; v += 10) ART['cam' + v] = [58, 32, g => { at2(g, 0, 4, 1, ART.camera[2]); const x = g.x; x.beginPath(); x.arc(42, 16, 13, 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#d8232a'; x.lineWidth = 4; x.stroke(); x.fillStyle = '#111'; x.font = `bold ${v > 99 ? 11 : 14}px Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(v, 42, 16.500); }];
+ART.camred = [48, 32, g => { at2(g, 0, 4, 1, ART.camera[2]); at2(g, 31, 2, 1, ART.signal[2]); }];
 const artURL = {}; const artImg = k => artURL[theme + k] ??= sketch(ART[k][0], ART[k][1], ART[k][2]).toDataURL();
 function mapImage(id) {
   const [k, n] = id.split(':'), c = k === 'tex' ? sketch(128, 128, TEX[n], 2) : k === 'brush' ? brush(C[n], 7) : ART[n] ? sketch(ART[n][0], ART[n][1], ART[n][2], 2) : null; if (!c) return;
@@ -1719,7 +1734,7 @@ function mapStyle(name, data) {
   L.push({ id:'tripway', type:'symbol', source:'trip', minzoom:12, layout:{ 'symbol-placement':'line', 'symbol-spacing':110, 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
   // Во время езды стрелочки стоят на своих местах точками, иначе они ползли бы вместе с укорачивающейся линией
   L.push({ id:'ahead', type:'symbol', source:'ahead', layout:{ 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-rotate':['get','b'], 'icon-rotation-alignment':'map', 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
-  L.push({ id:'signs', type:'symbol', source:'signs', minzoom:13, layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['linear'], ['zoom'], 13, .55, 17, 1.100], 'icon-anchor':'bottom', 'icon-offset':[16, 0], 'icon-allow-overlap':true } });
+  L.push({ id:'signs', type:'symbol', source:'signs', minzoom:13, layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['linear'], ['zoom'], 13, .55, 17, 1.100], 'icon-anchor':'bottom-left', 'icon-offset':[8, 0], 'icon-allow-overlap':true } });
   const halo = { 'text-color':C.ink, 'text-halo-color':C.halo, 'text-halo-width':1.8 };
   add('t-river', 'symbol', 'waterway', { filter:ln, minzoom:9, layout:{ 'symbol-placement':'line', 'symbol-spacing':420, 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(9, 15, 15, 21), 'text-letter-spacing':.08, 'text-max-angle':35 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
   add('t-water', 'symbol', 'water_name', { layout:{ 'symbol-placement':'point', 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(6, 14, 14, 23), 'text-max-width':7 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
@@ -2270,7 +2285,9 @@ function setLine(k, c) { lines[k] = c; if (ready) { map.getSource(k).setData(gj(
 const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
 const placeName = x => (lang === 'ru' ? x[6] || x[7] : lang === 'sr' ? x[7] || x[8] : x[9] || x[7]) || x[6] || x[7] || x[8] || x[9];
 const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cave','ruins','palace'];
-let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? 'camera' : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
+// Камера: x.cam складывается из 1 (скорость), 2 (красный свет) и 4 (средняя скорость), x.lim ограничение
+const camArt = x => x.cam === 2 ? 'camred' : x.lim ? 'cam' + x.lim : 'camera', camText = x => t(x.cam & 4 ? 'camA' : x.cam === 3 ? 'camB' : x.cam === 2 ? 'camR' : 'camS');
+let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? camArt(x) : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
 const gjs = features => ({ type:'FeatureCollection', features });
 const setSrc = (k, d) => { if (ready) map.getSource(k)?.setData(d); };
 // Места, которые уже стоят на маршруте отдельными отметками, второй раз не рисуем
@@ -2406,14 +2423,36 @@ function trimLine(T, at, z) {
 }
 const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'t_arrive',7:'t_cont',8:'t_cont',9:'t_sr',10:'t_r',11:'t_hr',12:'t_u',13:'t_u',14:'t_hl',15:'t_l',16:'t_sl',17:'t_cont',18:'t_xr',19:'t_xl',20:'t_xr',21:'t_xl',22:'t_cont',23:'t_kr',24:'t_kl',25:'t_merge',26:'t_ring',27:'t_cont',28:'t_ferry',29:'t_cont',37:'t_merge',38:'t_merge' };
 const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
-function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+// Голос. Системный голос iPhone останавливает музыку, поэтому фразы записаны заранее (voice/) и звучат поверх неё. Для остальных языков говорит телефон
+const VOICED = ['ru','en','sr','es','fr','de','it','pt']; let voiceOn = store.get('voice') !== '0', actx = null, talk = [], sayNo = 0; const voices = {};
+// Разрешение на звук браузер даёт только в момент нажатия
+function wakeAudio() {
+  if (!voiceOn || !VOICED.includes(lang)) return; try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch {}
+  try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(() => {}); loadVoice(lang); } catch {}
+}
+const loadVoice = l => voices[l] ??= Promise.all([fetch(`voice/${l}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(`voice/${l}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no)))]).then(([map, buf]) => ({ map, buf })).catch(e => { console.warn('voice', e); setTimeout(() => delete voices[l], 5000); return null; });
+function hush() { sayNo++; talk.forEach(s => { try { s.stop(); } catch {} }); talk = []; window.speechSynthesis?.cancel(); }
+async function say(keys, text) {
+  if (!voiceOn) return; hush(); const no = sayNo;
+  if (VOICED.includes(lang) && actx) {
+    if (actx.state !== 'running') actx.resume().catch(() => {}); const v = await loadVoice(lang); if (no !== sayNo || !v) return;
+    let at = actx.currentTime + .05; for (const k of keys) { const c = v.map[k]; if (!c) continue; const s = actx.createBufferSource(); s.buffer = v.buf; s.connect(actx.destination); s.start(at, Math.max(0, c[0] - .02), c[1] + .1); at += c[1] + .1; talk.push(s); }
+    return;
+  }
+  if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.speak(u);
+}
+const sayTurn = (s, d) => { const k = TURN[s.type] || 't_cont', T = turnText(s); say([...(d ? ['in' + Math.min(400, Math.max(50, Math.round(d / 50) * 50))] : []), k === 't_ring' ? k + Math.min(8, s.n || 1) : k], d ? `${t('in_')} ${dist(d)}: ${T}` : T); };
+function paintVoice() { const b = $('#voice'); b.setAttribute('aria-pressed', voiceOn); b.title = b.ariaLabel = t(voiceOn ? 'voiceOff' : 'voiceOn'); b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 12H10L17 6V26L10 20H5Z"/>${voiceOn ? '<path d="M21 12Q24 16 21 20M24.500 8Q30 16 24.500 24"/>' : '<path d="M22 12L29 20M29 12L22 20"/>'}</svg>`; }
+$('#voice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn ? '1' : '0'); paintVoice(); if (!voiceOn) hush(); else { wakeAudio(); if (nav?.s) sayTurn(nav.s); } };
+document.addEventListener('click', () => { if (nav && !nav.demo && actx?.state !== 'running') wakeAudio(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && nav && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function startNav(demo) {
-  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, at:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
+  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, at:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; paintVoice(); if (!demo) wakeAudio(); $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
   const e = document.createElement('div'); e.className = 'me go'; e.innerHTML = '<svg viewBox="0 0 48 48"><path d="M24 3L43 43L24 34L5 43Z"/></svg>'; me = new maplibregl.Marker({ element:e, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(T.line[0]).addTo(map);
   calmMap(true); loadSigns(T);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
   if (demo) { let d = 0; const total = T.cum.at(-1), v = total / 90 / 10; onPos(T.line[0]); nav.timer = setInterval(() => { d += v; const i = Math.max(1, T.cum.findIndex(c => c >= d)); onPos(d >= total ? T.line.at(-1) : (() => { const u = (d - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); })()); if (d >= total) clearInterval(nav?.timer); }, 100); }
-  else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
+  else { sayTurn(T.steps[0]); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
 }
 function onPos(p, acc = 0, first) {
   if (!nav) return; const { T } = nav, pr = onRoute(T, p);
@@ -2422,14 +2461,14 @@ function onPos(p, acc = 0, first) {
   const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
   while (nav.left[0]?.must && hav(p, nav.left[0].p) < 120) nav.left.shift(); // дела проезжаем строго по порядку
   nav.left = nav.left.filter(x => x.must || !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
-  const end = left < 30;
+  const end = left < 30; nav.s = s;
   drawTurn(T, s, k, d, end, pr.at);
   const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
-  if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
+  if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; sayTurn(s, lim === 400 && d); break; }
   const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
   if (pr.d < 45) trimLine(T, pr.at, z);
   const brg = heading(T, pr.at); me.setRotation(brg); nav.brg = brg; limitAt(p, brg, pr.d < 45);
-  const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg('camera')}">${dist(Math.max(0, cam.at - pr.at))}`;
+  const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg(cam.cam & 2 ? 'camred' : 'camera')}">${cam.lim ? `<i>${cam.lim}</i>` : ''}<span><b>${dist(Math.max(0, cam.at - pr.at))}</b>${esc(camText(cam))}</span>`;
   if (!nav.held) { if (nav.demo) map.jumpTo({ center:me.getLngLat(), zoom:z, bearing:0, pitch:0 }); else map.easeTo({ center:me.getLngLat(), zoom:d < 250 ? 17 : z, bearing:brg, pitch:45, padding:{ top:innerHeight * .38, bottom:0, left:0, right:0 }, duration:first ? 0 : 950, easing:x => x }); }
 }
 // Куда смотрит дорога в этой точке: по ней разворачиваем карту
@@ -2455,7 +2494,13 @@ const roadCells = {}; const roadCell = k => roadCells[k] ??= fetch(`roads/${k}.j
 async function loadSigns(T) {
   signs = []; setSrc('signs', signsGJ()); if (!DRIVE.includes(st.mode)) return;
   const keys = [...new Set(T.line.map(p => `${Math.floor(p[0] * 10)}_${Math.floor(p[1] * 10)}`))]; await pool(keys.map(k => () => roadCell(k)), 6); if (nav?.T !== T) return;
-  const seen = new Set(); for (const k of keys) for (const [cam, x, y] of roadCells[k]?.n || []) { const p = [x / 1e5, y / 1e5], q = project(T.line, T.cum, p); if (q.d > (cam ? 18 : 6)) continue; const id = cam + ':' + Math.round(q.at / 45); if (seen.has(id)) continue; seen.add(id); signs.push({ cam, p, at:q.at }); }
+  const seen = new Set(), found = []; for (const k of keys) for (const [cam, x, y, lim, x2, y2] of roadCells[k]?.n || []) {
+    const p = [x / 1e5, y / 1e5], q = project(T.line, T.cum, p); if (q.d > (cam === 1 || cam === 3 ? 18 : cam ? 10 : 6)) continue;
+    if (cam === 2) { const e = project(T.line, T.cum, [x2 / 1e5, y2 / 1e5]); if (e.d > 10 || e.at <= q.at || e.at - q.at > 250) continue; } // едем через перекрёсток именно так, как смотрит камера
+    if (!cam) { const id = Math.round(q.at / 45); if (seen.has(id)) continue; seen.add(id); } found.push({ cam, p, at:q.at, lim:lim || 0 });
+  }
+  // Соседние камеры одного места показываем одним знаком
+  for (const x of found.sort((a, b) => a.at - b.at)) { const o = x.cam && [...signs].reverse().find(y => y.cam && x.at - y.at < 45); if (o && !(o.lim && x.lim && o.lim !== x.lim)) { o.cam |= x.cam; o.lim ||= x.lim; } else signs.push(x); }
   setSrc('signs', signsGJ());
 }
 function limitAt(p, brg, on) {
@@ -2467,10 +2512,10 @@ function limitAt(p, brg, on) {
   $('#limit').hidden = !v; $('#limit').textContent = v || '';
 }
 async function reroute(p) {
-  if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
+  if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(['offroute'], t('offroute'));
   try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; loadSigns(T); n.last = n.at = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
-function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
+function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); hush(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });
 
 /* ---------- парковка ---------- */

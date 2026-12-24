@@ -13,3 +13,5 @@
 - `roads/` — ограничения скорости, светофоры и камеры Сербии. Получено из OpenStreetMap (через Overture Maps 2026-12-16 и Overpass). © участники OpenStreetMap, лицензия [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - `places.json` — места с фотографиями из Викиданных (CC0). Фотографии загружаются с Wikimedia Commons, автор и лицензия указаны на странице файла.
 - Шрифты Amatic SC, Balsamiq Sans, Caveat, Pacifico: SIL Open Font License 1.1.
+- `voice/` — записанные фразы навигатора (`tools/voice.mjs`). Голоса: русский и английский [RHVoice](https://github.com/RHVoice/RHVoice), португальский RHVoice Letícia-F123 (© Olga Yakovleva, Fernando H. F. Botelho, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), испанский, французский, немецкий, итальянский SVOX Pico, сербский eSpeak NG.
+- Виды камер и ограничения дописывает `tools/cams.py` после `tools/nodes.py`. Где ограничение в OpenStreetMap не указано, стоит 0 и число не показываем.
