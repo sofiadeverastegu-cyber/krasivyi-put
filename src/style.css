@@ -167,6 +167,3 @@ body.navon .maplibregl-ctrl-top-right,body.navon .maplibregl-ctrl-bottom-right{d
 .row .main{min-width:max-content}
 dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 @media(max-width:820px){:root[data-theme=pink] h1{font-size:27px;white-space:nowrap}:root[data-theme=pink] h1::after{width:28px;height:26px;margin-inline-start:5px}header select{max-width:118px}}
-#traffic{position:fixed;top:12px;inset-inline-start:432px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:16px 11px 18px 10px/11px 17px 10px 16px;background:var(--bg);color:var(--ink);text-decoration:none;font-family:KpStrong,KpText,system-ui,sans-serif;box-shadow:0 0 0 2px var(--line)}
-#traffic img{height:28px}:root[data-theme=pink] #traffic{border-radius:22px}body.navon #traffic{display:none}#nomap:not([hidden])~#traffic{top:90px}
-@media(max-width:820px){#traffic{inset-inline-start:12px}}
