@@ -1859,7 +1859,7 @@ if (TG) {
   document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a) { e.preventDefault(); TG.openLink(a.href); } });
 }
 
-const st = { from:null, to:null, mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
+const st = { from:null, to:null, mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], must:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
 
 /* ---------- геометрия ---------- */
 const R = Math.PI / 180;
@@ -1974,7 +1974,7 @@ function setupField(id) {
   };
   const deep = async () => { const n = ++seq; try { const l = await searchDeep(inp.value); if (n === seq) draw(l); } catch { if (n === seq) { box.hidden = true; status(t('eSearch2'), true); } } };
   inp.addEventListener('input', () => {
-    st[id] = null; clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
+    st[id] = null; if (id === 'to') st.must = []; clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
     const local = searchSerbia(q); if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
     timer = setTimeout(async () => {
       const n = ++seq, [w, p] = await Promise.allSettled([searchWiki(q), searchPhoton(q)]);
@@ -1992,6 +1992,7 @@ function setupField(id) {
   document.addEventListener('pointerdown', e => { if (!inp.parentNode.contains(e.target)) box.hidden = true; });
 }
 function setPoint(id, x) {
+  if (id === 'to') st.must = [];
   st[id] = x; $('#' + id).value = x ? x.name : ''; $(`#${id}-s`).hidden = true;
   clearTrip(); drawPins();
   if (st.from && st.to) fit([st.from.p, st.to.p]); else if (x) map.flyTo({ center:x.p, zoom:11 });
@@ -2125,10 +2126,10 @@ const rank = x => x.score / Math.pow(x.detour / 60 + 12, .45) * (x.atEnd ? .7 : 
 async function exactDetours() {
   // Матрица сервера не считает пары дальше ~70 км, поэтому меряем заезд между двумя соседними опорными точками маршрута
   if (st.mode === 'transit') return;
-  if (st.direct.src === 'o') { // одна таблица сразу считает все заезды
-    const c = st.cands.filter(x => !x.atEnd).slice(0, 45); if (!c.length) return; const last = c.length + 1;
-    try { const d = (await osrm('table', [st.from.p, ...c.map(x => x.p), st.to.p], { annotations:'duration' })).durations;
-      c.forEach((x, i) => { const u = d[0][i+1], v = d[i+1][last]; if (u != null && v != null) { x.detour = Math.max(0, u + v - d[0][last]); x.exact = true; } }); } catch (e) { console.warn('table', e.message); }
+  if (st.direct.src === 'o') { // одна таблица сразу считает все заезды: каждый меряем между соседними обязательными точками
+    const c = st.cands.filter(x => !x.atEnd).slice(0, 45); if (!c.length) return; const ends = [st.from.p, ...st.must.map(x => x.p), st.to.p], n = ends.length;
+    try { const d = (await osrm('table', [...ends, ...c.map(x => x.p)], { annotations:'duration' })).durations;
+      c.forEach((x, i) => { const a = st.must.filter(m => m.at <= x.at).length, u = d[a][n+i], v = d[n+i][a+1]; if (u != null && v != null) { x.detour = Math.max(0, u + v - d[a][a+1]); x.exact = true; } }); } catch (e) { console.warn('table', e.message); }
     return;
   }
   const D = st.direct, total = D.cum.at(-1), n = Math.max(1, Math.round(total / Math.min(20000, total / 3))), A = sample(D.line, D.cum, total / n), g = total / (A.length - 1), run = st.busy;
@@ -2159,32 +2160,36 @@ function pick() {
 /* ---------- сценарий ---------- */
 function status(msg, bad) { const s = $('#status'); s.hidden = !msg; s.textContent = msg || ''; s.className = bad ? 'bad' : ''; }
 function clearTrip() { st.busy++; st.direct = st.trip = null; st.stops = []; st.cands = []; st.used.clear(); $('#result').hidden = true; $('#build').disabled = false; status(''); setLine('trip', []); setLine('direct', []); drawPins(); }
-async function build(fresh = true) {
+async function build(fresh = true, scenic = true) {
   if (!st.from || !st.to) { status(t('ePoint'), true); $(st.from ? '#to' : '#from').focus(); return; }
   if (fresh) clearTrip(); const run = ++st.busy, alive = () => run === st.busy; $('#build').disabled = true;
   try {
-    if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, st.to.p]); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line); }
+    if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, ...st.must.map(s => s.p), st.to.p]); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line);
+      if (st.must.length) { let sum = 0; st.must.forEach((s, i) => s.at = (sum += d.legs[i].dist ?? 0) / d.dist * d.cum.at(-1)); st.stops = [...st.must]; render(); showTrip(); } }
     status(t('sPlaces'));
     try { const c = await findPlaces(); if (!alive()) return; st.cands = c; } catch { if (!alive()) return; render(); status(t('eSearch'), true); return; }
     status(t('sPick')); await exactDetours(); if (!alive()) return;
+    if (!scenic) { status(''); render(); return; } // маршрут по ссылке: красивые места только предлагаем
+    const withMust = l => [...st.must, ...l].sort((a, b) => a.at - b.at);
     let stops = pick(), trip = null, busy = false;
     // если реальный маршрут не влез в запас времени, убираем самый дорогой заезд
     while (stops.length) {
-      try { trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); } catch (e) { trip = null; if (st.mode !== 'transit' && e.status !== 400) { busy = true; stops = []; break; } }
+      try { trip = await route([st.from.p, ...withMust(stops).map(s => s.p), st.to.p]); } catch (e) { trip = null; if (st.mode !== 'transit' && e.status !== 400) { busy = true; stops = []; break; } }
       if (!alive()) return;
       if (trip && trip.time - st.direct.time <= st.budget * 60 * 1.05) break;
       const worst = stops.reduce((a, b) => b.detour > a.detour ? b : a); stops = stops.filter(s => s !== worst); trip = null;
     }
     if (!trip && st.mode === 'transit') for (const s of pick().reverse()) { // из-за редких рейсов пробуем каждое место отдельно
-      const one = await route([st.from.p, s.p, st.to.p]).catch(() => null); if (!alive()) return;
+      const one = await route([st.from.p, ...withMust([s]).map(x => x.p), st.to.p]).catch(() => null); if (!alive()) return;
       if (one && one.time - st.direct.time <= st.budget * 60 * 1.05) { stops = [s]; trip = one; break; }
     }
-    st.stops = stops; st.trip = trip || st.direct; stops.forEach(s => st.used.add(s.id));
+    st.stops = withMust(stops); st.trip = trip || st.direct; stops.forEach(s => st.used.add(s.id));
     status(stops.length ? '' : t(busy ? 'eBusy' : 'eNoPlaces'), busy); render(); showTrip();
   } catch (e) { console.warn(e); if (alive()) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
   finally { if (alive()) $('#build').disabled = false; }
 }
 async function setStops(stops) {
+  if (st.must.some(m => !stops.includes(m))) { st.must = st.must.filter(m => stops.includes(m)); return build(true, false); }
   const run = ++st.busy; stops.sort((a, b) => a.at - b.at); status(t('sRoute'));
   try { const trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); if (run !== st.busy) return; st.stops = stops; st.trip = trip; status(''); render(); showTrip(); }
   catch (e) { if (run === st.busy) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
@@ -2214,7 +2219,7 @@ function render() {
   const rest = st.cands.filter(x => !st.stops.includes(x) && !x.bad).slice(0, 24);
   r.innerHTML = `<div class="sum"><div><span>${t('direct')}</span><b>${dur(D.time)}</b><span>${dist(D.dist)}</span></div>
 <div class="s"><span>${t('scenic')}</span><b>${dur(T.time)}</b><span>${dist(T.dist)}${T !== D ? `, ${T.time >= D.time ? '+' : '−'}${dur(Math.abs(T.time - D.time))}` : ''}</span></div></div>
-<ol class="track"><li>${esc(st.from.name)}${legText(T.legs[0])}</li>${st.stops.map((s, i) => `<li class="st"><button class="card" data-open="${esc(s.id)}">${pic(s)}<span class="cap">${esc(s.name)}</span><span class="meta">${t(s.cat)}</span></button><button class="rm" data-rm="${esc(s.id)}">${t('remove')}</button>${T.legs[i+1] ? legText(T.legs[i+1]) : ''}</li>`).join('')}<li>${esc(st.to.name)}</li></ol>
+<ol class="track"><li>${esc(st.from.name)}${legText(T.legs[0])}</li>${st.stops.map((s, i) => `<li class="st">${s.must ? `<b>${esc(s.name)}</b> ` : `<button class="card" data-open="${esc(s.id)}">${pic(s)}<span class="cap">${esc(s.name)}</span><span class="meta">${t(s.cat)}</span></button>`}<button class="rm" data-rm="${esc(s.id)}">${t('remove')}</button>${T.legs[i+1] ? legText(T.legs[i+1]) : ''}</li>`).join('')}<li>${esc(st.to.name)}</li></ol>
 ${T.transit && st.stops.length ? `<p class="small">${t('stay')}</p>` : ''}
 <div class="row">${T.transit ? '' : `<button class="main" id="go">${t('go')}</button><button class="quiet" id="demo">${t('demo')}</button>`}<button class="quiet" id="other">${st.cands.length ? t('other') : t('again')}</button></div>
 <p class="links"><span>${t('openin')}</span>${extLinks()}</p>
@@ -2302,7 +2307,7 @@ function drawPins() {
   pins.forEach(m => m.remove()); pins = [];
   const on = new Set(st.stops.map(s => s.id));
   for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
-  for (const x of st.stops) { const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
+  for (const x of st.stops) { if (x.must) { pin(x.p, 'b', x.name); continue; } const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
   if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
   if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
 }
@@ -2395,7 +2400,8 @@ function onPos(p, acc = 0, first) {
   me.setLngLat(pr.d < 45 ? pr.pt : p);
   if (!nav.demo && !first && pr.d > Math.max(70, acc * 1.5)) { if (++nav.off >= 4) reroute(p); } else { nav.off = 0; nav.last = pr.i; }
   const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
-  nav.left = nav.left.filter(x => !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
+  while (nav.left[0]?.must && hav(p, nav.left[0].p) < 120) nav.left.shift(); // дела проезжаем строго по порядку
+  nav.left = nav.left.filter(x => x.must || !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
   const end = left < 30;
   drawTurn(T, s, k, d, end, pr.at);
   const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
@@ -2474,7 +2480,7 @@ async function parkHere() {
 async function toCar() {
   const c = car, b = $('#c-go'); if (!c) return; b.disabled = true;
   try { const p = await here(); geoMsg(''); st.mode = 'walk';
-    $('#from').value = t('myloc'); $('#to').value = t('carParked'); clearTrip(); st.from = { p, name:t('myloc') }; st.to = { p:c.p, name:t('carParked') }; paint();
+    $('#from').value = t('myloc'); $('#to').value = t('carParked'); clearTrip(); st.must = []; st.from = { p, name:t('myloc') }; st.to = { p:c.p, name:t('carParked') }; paint();
     st.direct = st.trip = await road([p, c.p]); render(); showTrip(); startNav(false); }
   catch (e) { geoMsg(e.code === 1 ? geoHelp() : e.code ? t('eGeo') : t('eBusy')); if ($('#c-go')) $('#c-go').disabled = false; }
 }
@@ -2520,13 +2526,13 @@ async function locate(auto) {
     const c = [p.coords.longitude, p.coords.latitude];
     if (!dot) { const e = document.createElement('div'); e.className = 'me'; dot = new maplibregl.Marker({ element:e }).setLngLat(c).addTo(map); } else dot.setLngLat(c);
     geoMsg(''); track(); if (busy()) return; status('');
-    const x = { p:c, name:t('myloc'), sub:'' }; setPoint('from', x);
+    const x = { p:c, name:t('myloc'), sub:'' }; setPoint('from', x); if (st.link) { st.link = false; build(true, false); }
     nameAt(c).then(n => { if (st.from !== x) return; x.cc = n.cc; if (n.sub) { x.name = `${t('myloc')}, ${n.name}`; inp.value = x.name; if (st.direct) render(); } });
   } catch (e) { if (!busy()) geoMsg(e.code === 1 ? geoHelp() : t('eGeo')); }
   finally { locating = false; inp.placeholder = t('ph'); }
 }
 $('#loc').onclick = () => locate(false);
-$('#swap').onclick = () => { const a = st.from, b = st.to; st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); };
+$('#swap').onclick = () => { const a = st.from, b = st.to; st.must.reverse(); st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); };
 $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; clearTrip(); paint(); };
 $('#cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (st.cats.has(c)) { if (st.cats.size > 1) st.cats.delete(c); } else st.cats.add(c); b.ariaPressed = st.cats.has(c); };
 $('#budget').onchange = e => st.budget = +e.target.value; $('#nstops').onchange = e => st.max = +e.target.value; $('#calm').onchange = e => st.calm = e.target.checked;
@@ -2539,6 +2545,15 @@ $('#panel').addEventListener('click', e => { const b = e.target.closest('button'
 try { car = JSON.parse(localStorage.getItem('car')); if (!Array.isArray(car?.p)) car = null; } catch {}
 setupField('from'); setupField('to'); paint();
 tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
+// Готовый маршрут по ссылке: #r=широта,долгота,название~широта,долгота,название. Начало там, где человек сейчас; последняя точка конечная
+function fromLink() {
+  const h = location.hash.match(/^#r=(.+)/); if (!h) return;
+  let L; try { L = decodeURIComponent(h[1]).split('~').map(x => { const [a, b, ...n] = x.split(','); return { p:[+b, +a], name:n.join(',').trim() || `${a}, ${b}`, sub:'' }; }); } catch { return; }
+  L = L.filter(x => Math.abs(x.p[0]) <= 180 && Math.abs(x.p[1]) <= 85); if (!L.length) return;
+  setPoint('to', L.pop()); st.must = L.map((x, i) => ({ ...x, id:'must' + i, must:true })); st.link = true;
+}
+addEventListener('hashchange', () => { stopNav(); fromLink(); if (st.link && st.from) { st.link = false; build(true, false); } else locate(true); });
+fromLink();
 locate(true);
 if (TG?.isVersionAtLeast('6.9') && !car) TG.CloudStorage.getItem('car', (e, v) => { try { const c = JSON.parse(v); if (!car && Array.isArray(c?.p)) { car = c; paintCar(); drawPins(); } } catch {} });
 </script>
