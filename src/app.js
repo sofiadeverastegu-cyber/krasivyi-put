@@ -89,14 +89,16 @@ function decode(s, prec = 6) {
   return out;
 }
 const cumul = p => { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i-1] + hav(p[i-1], p[i])); return c; };
-function project(line, cum, p, lo = 0, hi = line.length - 1) {
-  const kx = Math.cos(p[1]*R); let best = { d:Infinity, at:0, i:lo };
+// mv: куда едем, в градусах. Участки, идущие навстречу, получают штраф 40 м
+function project(line, cum, p, lo = 0, hi = line.length - 1, mv = null) {
+  const kx = Math.cos(p[1]*R); let min = Infinity, best = { d:Infinity, at:0, i:lo };
   for (let i = lo; i < hi; i++) {
     const a = line[i], b = line[i+1], dx = (b[0]-a[0])*kx, dy = b[1]-a[1];
     const px = (p[0]-a[0])*kx, py = p[1]-a[1], l = dx*dx + dy*dy;
     const u = l ? Math.max(0, Math.min(1, (px*dx + py*dy) / l)) : 0;
     const d = Math.hypot(px - u*dx, py - u*dy) * 111320;
-    if (d < best.d) best = { d, i, at: cum[i] + u * (cum[i+1] - cum[i]), pt:[a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1])] };
+    const w = mv != null && l && dx * Math.sin(mv * R) + dy * Math.cos(mv * R) < -.2 * Math.sqrt(l) ? d + 40 : d;
+    if (w < min) min = w, best = { d, i, at: cum[i] + u * (cum[i+1] - cum[i]), pt:[a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1])] };
   }
   return best;
 }
@@ -482,6 +484,7 @@ const tripLine = () => lines.trip.length > 1 ? lines.trip : lines.direct;
 const placeName = x => (lang === 'ru' ? x[6] || x[7] : lang === 'sr' ? x[7] || x[8] : x[9] || x[7]) || x[6] || x[7] || x[8] || x[9];
 const KINDS = [...CATS, 'museum','monument','bridge','mosque','lake','park','cave','ruins','palace'];
 let signs = []; const signsGJ = () => ({ type:'FeatureCollection', features:signs.map(x => ({ type:'Feature', properties:{ k:x.cam ? 'camera' : 'signal' }, geometry:{ type:'Point', coordinates:x.p } })) });
+const gjs = features => ({ type:'FeatureCollection', features });
 const setSrc = (k, d) => { if (ready) map.getSource(k)?.setData(d); };
 // Места, которые уже стоят на маршруте отдельными отметками, второй раз не рисуем
 const placesGJ = () => {
@@ -494,12 +497,12 @@ const fontsReady = Promise.race([Promise.all([C.title,'KpText','KpStrong','KpHan
 let styled = '';
 async function mapLang() {
   const key = lang + theme; if (styled === key) return; styled = key; await fontsReady; if (styled !== key) return; ready = false;
-  map.setStyle(mapStyle(nameExpr(), { decor:{ type:'FeatureCollection', features:[] }, direct:gj(lines.direct), trip:gj(lines.trip), places:placesGJ(), signs:signsGJ() }), { diff:false });
+  map.setStyle(mapStyle(nameExpr(), { decor:{ type:'FeatureCollection', features:[] }, direct:gj(lines.direct), trip:gj(lines.trip), ahead:gjs([]), places:placesGJ(), signs:signsGJ() }), { diff:false });
 }
 map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return; const a = mapImage(e.id); if (a) map.addImage(e.id, ...a); });
-map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); setSrc('places', placesGJ()); setSrc('signs', signsGJ()); decorAt = null; calmMap(!!nav); if (innerWidth < 821) setTimeout(() => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 2500); });
+map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); setSrc('places', placesGJ()); setSrc('signs', signsGJ()); decorAt = null; calmMap(!!nav); if (nav) { nav.cutAt = 0; trimLine(nav.T, nav.at, map.getZoom()); } if (innerWidth < 821) setTimeout(() => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 2500); });
 // В дороге убираем подписи мест и мелочи, чтобы остались маршрут, улицы и знаки
-function calmMap(on) { if (!ready) return; map.setLayoutProperty('places', 'icon-size', on ? .5 : ['interpolate', ['linear'], ['zoom'], 6, .5, 10, .68, 15, .95]); map.setLayoutProperty('places', 'text-field', on ? '' : ['step', ['zoom'], '', 9.5, ['get','t']]); map.setLayoutProperty('t-poi', 'visibility', on ? 'none' : 'visible'); }
+function calmMap(on) { if (!ready) return; map.setLayoutProperty('places', 'icon-size', on ? .5 : ['interpolate', ['linear'], ['zoom'], 6, .5, 10, .68, 15, .95]); map.setLayoutProperty('places', 'text-field', on ? '' : ['step', ['zoom'], '', 9.5, ['get','t']]); map.setLayoutProperty('t-poi', 'visibility', on ? 'none' : 'visible'); for (const k of ['direct','tripway']) map.setLayoutProperty(k, 'visibility', on ? 'none' : 'visible'); if (!on) setSrc('ahead', gjs([])); }
 const placeOf = x => ({ id:x[0], p:[x[1], x[2]], name:placeName(x), cat:CATS[x[10]], kind:KINDS[x[3]], img:x[5], links:x[4] });
 map.on('click', 'places', e => { if (!st.adding && !nav) { const id = e.features[0].properties.id; openPlace(byId(id) || placeOf(places.find(x => x[0] === id))); } });
 map.on('mouseenter', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = ''; });
@@ -598,11 +601,27 @@ async function importMine(f) {
 
 /* ---------- ведение по маршруту ---------- */
 let nav = null;
+const along = (T, a) => { a = Math.min(Math.max(a, 0), T.cum.at(-1)); const i = Math.max(1, T.cum.findIndex(c => c >= a)), u = (a - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return { i, p:[0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])) }; };
+// Где мы на маршруте. Сначала ищем рядом с прошлым местом: дорога «туда и обратно» идёт по одной улице, и обратную часть нельзя принять за нашу
+function onRoute(T, p) {
+  if (!nav.mp) nav.mp = p; else if (hav(nav.mp, p) > 12) { nav.mv = bearing(nav.mp, p); nav.mp = p; }
+  const n = T.line.length - 1, mv = nav.mv, end = T.cum.findIndex(c => c >= nav.at + 150), a = Math.max(0, along(T, nav.at - 60).i - 1);
+  let pr = project(T.line, T.cum, p, a, end < 0 ? n : end, mv); if (pr.d < 45) return pr;
+  pr = project(T.line, T.cum, p, Math.max(0, nav.last - 5), Math.min(n, nav.last + 400), mv); if (pr.d > 80) { const g = project(T.line, T.cum, p, 0, n, mv); if (g.d < pr.d - 40) pr = g; }
+  return pr;
+}
+// Проеханная часть линии исчезает за стрелкой
+function trimLine(T, at, z) {
+  if (!ready || nav.demo && Date.now() - (nav.cutAt || 0) < 250 && at < T.cum.at(-1)) return; nav.cutAt = Date.now();
+  const { i, p } = along(T, at); setSrc('trip', gj(T.cum.at(-1) - at < 1 ? [] : [p, ...T.line.slice(i)]));
+  const step = 110 * 78271 * Math.cos(p[1] * R) / 2 ** z, F = []; if (z >= 12) for (let a = Math.ceil((at + step * .4) / step) * step; a < Math.min(T.cum.at(-1), at + step * 40); a += step) F.push({ type:'Feature', properties:{ b:bearing(along(T, a - 5).p, along(T, a + 5).p) - 90 }, geometry:{ type:'Point', coordinates:along(T, a).p } });
+  setSrc('ahead', gjs(F));
+}
 const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'t_arrive',7:'t_cont',8:'t_cont',9:'t_sr',10:'t_r',11:'t_hr',12:'t_u',13:'t_u',14:'t_hl',15:'t_l',16:'t_sl',17:'t_cont',18:'t_xr',19:'t_xl',20:'t_xr',21:'t_xl',22:'t_cont',23:'t_kr',24:'t_kl',25:'t_merge',26:'t_ring',27:'t_cont',28:'t_ferry',29:'t_cont',37:'t_merge',38:'t_merge' };
 const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
 function say(x) { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function startNav(demo) {
-  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
+  const T = st.trip; if (!T) return; nav = { T, k:1, said:{}, off:0, last:0, at:0, demo, left:[...st.stops] }; document.body.classList.add('navon'); $('#nav').hidden = false; $('#navpark').hidden = demo || !DRIVE.includes(st.mode); dot?.getElement().style.setProperty('display', 'none'); map.resize();
   const e = document.createElement('div'); e.className = 'me go'; e.innerHTML = '<svg viewBox="0 0 48 48"><path d="M24 3L43 43L24 34L5 43Z"/></svg>'; me = new maplibregl.Marker({ element:e, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(T.line[0]).addTo(map);
   calmMap(true); loadSigns(T);
   navigator.wakeLock?.request('screen').then(w => nav ? nav.wake = w : w.release()).catch(() => {});
@@ -610,10 +629,9 @@ function startNav(demo) {
   else { say(turnText(T.steps[0])); onPos(T.line[0], 0, true); nav.watch = geo.watch(p => onPos([p.coords.longitude, p.coords.latitude], p.coords.accuracy), e => { $('#turn').textContent = e.code === 1 ? geoHelp() : t('eGeo'); }, { enableHighAccuracy:true, maximumAge:1000 }); }
 }
 function onPos(p, acc = 0, first) {
-  if (!nav) return; const { T } = nav, lo = Math.max(0, nav.last - 5);
-  let pr = project(T.line, T.cum, p, lo, Math.min(T.line.length - 1, nav.last + 400)); if (pr.d > 80) { const g = project(T.line, T.cum, p); if (g.d < pr.d - 40) pr = g; }
+  if (!nav) return; const { T } = nav, pr = onRoute(T, p);
   me.setLngLat(pr.d < 45 ? pr.pt : p);
-  if (!nav.demo && !first && pr.d > Math.max(70, acc * 1.5)) { if (++nav.off >= 4) reroute(p); } else { nav.off = 0; nav.last = pr.i; }
+  if (!nav.demo && !first && pr.d > Math.max(70, acc * 1.5)) { if (++nav.off >= 4) reroute(p); } else { nav.off = 0; nav.last = pr.i; nav.at = pr.at; }
   const k = T.steps.findIndex(s => T.cum[s.i] > pr.at + 8), s = T.steps[k < 0 ? T.steps.length - 1 : k], d = Math.max(0, T.cum[s.i] - pr.at), left = T.cum.at(-1) - pr.at;
   while (nav.left[0]?.must && hav(p, nav.left[0].p) < 120) nav.left.shift(); // дела проезжаем строго по порядку
   nav.left = nav.left.filter(x => x.must || !(hav(p, x.p) < 150 || (project(T.line, T.cum, x.p).at < pr.at - 300)));
@@ -622,12 +640,13 @@ function onPos(p, acc = 0, first) {
   const sec = T.time * left / T.cum.at(-1); $('#eta').textContent = `${dist(left)}, ${dur(sec)}, ${clock(Date.now() + sec * 1000)}`;
   if (!nav.demo) for (const lim of [400, 60]) if (d < lim && !nav.said[k + ':' + lim]) { nav.said[k + ':' + lim] = 1; nav.said[k + ':400'] = 1; say(lim === 400 ? `${t('in_')} ${dist(d)}: ${turnText(s)}` : turnText(s)); break; }
   const z = nav.demo ? Math.max(9, 15 - Math.log2(T.dist / 3000 + 1) * .7) : 16;
+  if (pr.d < 45) trimLine(T, pr.at, z);
   const brg = heading(T, pr.at); me.setRotation(brg); nav.brg = brg; limitAt(p, brg, pr.d < 45);
   const cam = signs.find(x => x.cam && x.at > pr.at - 10 && x.at - pr.at < 700); $('#speedcam').hidden = !cam; if (cam) $('#speedcam').innerHTML = `<img alt="" src="${artImg('camera')}">${dist(Math.max(0, cam.at - pr.at))}`;
   if (!nav.held) { if (nav.demo) map.jumpTo({ center:me.getLngLat(), zoom:z, bearing:0, pitch:0 }); else map.easeTo({ center:me.getLngLat(), zoom:d < 250 ? 17 : z, bearing:brg, pitch:45, padding:{ top:innerHeight * .38, bottom:0, left:0, right:0 }, duration:first ? 0 : 950, easing:x => x }); }
 }
 // Куда смотрит дорога в этой точке: по ней разворачиваем карту
-function heading(T, at) { const pt = a => { a = Math.min(Math.max(a, 0), T.cum.at(-1)); const i = Math.max(1, T.cum.findIndex(c => c >= a)), u = (a - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return [0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])); }; return bearing(pt(at - 4), pt(at + 22)); }
+function heading(T, at) { return bearing(along(T, at - 4).p, along(T, at + 22).p); }
 const bearing = (a, b) => (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
 // Стрелки манёвров и полос нарисованы на сетке 32×32, стебель снизу
 const ARW = { straight:'M16 29V5M9 12L16 4L23 12', right:'M10 29V17C10 13 12 11 16 11H26M20 4L27 11L20 18', left:'M22 29V17C22 13 20 11 16 11H6M12 4L5 11L12 18', 'slight right':'M12 29V19C12 16 13 14 15 12L23 5M14 4.500L23.500 4.500L23.500 14', 'slight left':'M20 29V19C20 16 19 14 17 12L9 5M18 4.500L8.500 4.500L8.500 14',
@@ -662,7 +681,7 @@ function limitAt(p, brg, on) {
 }
 async function reroute(p) {
   if (nav.re) return; const n = nav; n.re = true; $('#turn').textContent = t('offroute'); say(t('offroute'));
-  try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; loadSigns(T); n.last = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
+  try { const T = await road([p, ...n.left.map(s => s.p), st.to.p]); if (nav !== n) return; n.T = T; loadSigns(T); n.last = n.at = 0; n.said = {}; setLine('trip', T.line); } catch {} finally { n.off = 0; setTimeout(() => n.re = false, 8000); }
 }
 function stopNav() { if (!nav) return; clearInterval(nav.timer); geo.clear(nav.watch); nav.wake?.release(); nav = null; me?.remove(); dot?.getElement().style.removeProperty('display'); window.speechSynthesis?.cancel(); document.body.classList.remove('navon'); $('#nav').hidden = true; $('#limit').hidden = $('#speedcam').hidden = true; signs = []; setSrc('signs', signsGJ()); calmMap(false); map.stop(); map.setPadding({ top:0, bottom:0, left:0, right:0 }); map.jumpTo({ bearing:0, pitch:0 }); map.resize(); if (st.trip) { setLine('trip', st.trip.line); fit(st.trip.line); } }
 map.on('dragstart', () => { if (nav) { nav.held = true; clearTimeout(nav.ht); nav.ht = setTimeout(() => nav && (nav.held = false), 8000); } });

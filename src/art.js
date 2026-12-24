@@ -143,6 +143,8 @@ function mapStyle(name, data) {
   L.push({ id:'trip0', type:'line', source:'trip', layout:rj, paint:{ 'line-color':C.trip2, 'line-width':zoomed(6, 9, 13, 13, 18, 26) } });
   L.push({ id:'trip', type:'line', source:'trip', layout:{ 'line-join':'round' }, paint:{ 'line-pattern':'brush:trip', 'line-width':zoomed(6, 6, 13, 9, 18, 19) } });
   L.push({ id:'tripway', type:'symbol', source:'trip', minzoom:12, layout:{ 'symbol-placement':'line', 'symbol-spacing':110, 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
+  // Во время езды стрелочки стоят на своих местах точками, иначе они ползли бы вместе с укорачивающейся линией
+  L.push({ id:'ahead', type:'symbol', source:'ahead', layout:{ 'icon-image':C.set ? 'art:chev2' : 'art:chev', 'icon-allow-overlap':true, 'icon-ignore-placement':true, 'icon-rotate':['get','b'], 'icon-rotation-alignment':'map', 'icon-size':['interpolate', ['linear'], ['zoom'], 12, .45, 18, 1] } });
   L.push({ id:'signs', type:'symbol', source:'signs', minzoom:13, layout:{ 'icon-image':['concat', 'art:', ['get','k']], 'icon-size':['interpolate', ['linear'], ['zoom'], 13, .55, 17, 1.100], 'icon-anchor':'bottom', 'icon-offset':[16, 0], 'icon-allow-overlap':true } });
   const halo = { 'text-color':C.ink, 'text-halo-color':C.halo, 'text-halo-width':1.8 };
   add('t-river', 'symbol', 'waterway', { filter:ln, minzoom:9, layout:{ 'symbol-placement':'line', 'symbol-spacing':420, 'text-field':name, 'text-font':F.hand, 'text-size':zoomed(9, 15, 15, 21), 'text-letter-spacing':.08, 'text-max-angle':35 }, paint:{ 'text-color':C.wtext, 'text-halo-color':C.water, 'text-halo-width':1.500 } });
@@ -162,7 +164,7 @@ function mapStyle(name, data) {
   add('t-city', 'symbol', 'place', { filter:cls('city'), minzoom:4, layout:{ 'text-field':name, 'text-font':F.title, 'text-size':zoomed(5, 21, 8, 29, 13, 44), 'text-max-width':8, 'text-letter-spacing':.04, 'symbol-sort-key':['get','rank'] }, paint:{ ...halo, 'text-halo-width':2.500 } });
   add('t-land', 'symbol', 'place', { filter:cls('country'), maxzoom:8, layout:{ 'text-field':name, 'text-font':F.title, 'text-size':zoomed(4, 20, 7, 34), 'text-letter-spacing':.14, 'text-max-width':7 }, paint:{ ...halo, 'text-color':C.border } });
   const geoj = d => ({ type:'geojson', data:d });
-  return { version:8, sources:{ omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }, decor:geoj(data.decor), direct:geoj(data.direct), trip:geoj(data.trip), places:geoj(data.places), signs:geoj(data.signs) }, layers:L };
+  return { version:8, sources:{ omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }, decor:geoj(data.decor), direct:geoj(data.direct), trip:geoj(data.trip), ahead:geoj(data.ahead), places:geoj(data.places), signs:geoj(data.signs) }, layers:L };
 }
 ART.chev = [16, 16, g => g.p('M5 3L11 8L5 13', null, '#fff', 2.600)];
 ART.chev2 = [20, 16, g => { g.p('M3 3L8 8L3 13', null, '#fff', 2.600); at2(g, 14.500, 8, .55, g => { g.x.rotate(-Math.PI / 2); g.p(HEART, '#fff'); }); }];
