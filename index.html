@@ -2621,23 +2621,23 @@ function fromLink() {
   L = L.filter(x => Math.abs(x.p[0]) <= 180 && Math.abs(x.p[1]) <= 85); if (!L.length) return;
   setPoint('to', L.pop()); st.must = L.map((x, i) => ({ ...x, id:'must' + i, must:true })); st.link = true;
 }
-addEventListener('hashchange', () => { stopNav(); fromLink(); if (st.link && st.from) { st.link = false; build(true, false); } else locate(true); });
+addEventListener('hashchange', () => { stopNav(); fromLink(); if (st.link) { linkAt = Date.now(); checked = 0; refreshApp(); } if (st.link && st.from) { st.link = false; build(true, false); } else locate(true); });
 fromLink();
 locate(true);
 if (TG?.isVersionAtLeast('6.9') && !car) TG.CloudStorage.getItem('car', (e, v) => { try { const c = JSON.parse(v); if (!car && Array.isArray(c?.p)) { car = c; paintCar(); drawPins(); } } catch {} });
 
 /* ---------- свежая версия ---------- */
 // Телефон держит вкладку открытой днями. Если на сайте версия новее, перезагружаемся, но не во время поездки и не поверх маршрута
-let checked = 0, hidAt = 0;
+let checked = 0, hidAt = 0, linkAt = /^#r=/.test(location.hash) ? Date.now() : 0;
 async function refreshApp() {
   if (!/^http/.test(location.protocol) || document.hidden || Date.now() - checked < 60000) return; checked = Date.now();
   // Маршрут, к которому не возвращались три часа, переносим в новую версию ссылкой: те же остановки, начало там, где человек сейчас
   const old = st.trip && !TG && hidAt && Date.now() - hidAt > 108e5 && st.from?.name.startsWith(t('myloc')), typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-  const idle = () => !nav && (old || !st.trip && !st.to) && !st.adding && !typing() && !document.querySelector('dialog[open]');
+  const idle = () => !nav && (old || Date.now() - linkAt < 20000 || !st.trip && !st.to) && !st.adding && !typing() && !document.querySelector('dialog[open]');
   try {
     const u = location.pathname, r = await fetch(u, { method:'HEAD', cache:'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m || Date.parse(m) - Date.parse(document.lastModified) < 2000 || store.get('reloaded') === m) return;
     if (!(await fetch(u, { cache:'reload' }).then(x => x.ok && x.arrayBuffer())) || !idle()) { checked = 0; return; }
-    if (old) history.replaceState(null, '', '#r=' + [...st.stops, st.to].map(s => encodeURIComponent(`${s.p[1]},${s.p[0]},${s.name.replaceAll('~', ' ')}`)).join('~'));
+    if (old && Date.now() - linkAt >= 20000) history.replaceState(null, '', '#r=' + [...st.stops, st.to].map(s => encodeURIComponent(`${s.p[1]},${s.p[0]},${s.name.replaceAll('~', ' ')}`)).join('~'));
     store.set('reloaded', m); location.reload();
   } catch {}
 }
