@@ -622,22 +622,25 @@ function trimLine(T, at, z) {
 const TURN = { 1:'t_start',2:'t_start',3:'t_start',4:'t_arrive',5:'t_arrive',6:'t_arrive',7:'t_cont',8:'t_cont',9:'t_sr',10:'t_r',11:'t_hr',12:'t_u',13:'t_u',14:'t_hl',15:'t_l',16:'t_sl',17:'t_cont',18:'t_xr',19:'t_xl',20:'t_xr',21:'t_xl',22:'t_cont',23:'t_kr',24:'t_kl',25:'t_merge',26:'t_ring',27:'t_cont',28:'t_ferry',29:'t_cont',37:'t_merge',38:'t_merge' };
 const turnText = s => t(TURN[s.type] || 't_cont').replace('{n}', s.n || 1);
 // Голос. Системный голос iPhone останавливает музыку, поэтому фразы записаны заранее (voice/) и звучат поверх неё. Для остальных языков говорит телефон
-const VOICED = ['ru','en','sr','es','fr','de','it','pt']; let voiceOn = store.get('voice') !== '0', actx = null, talk = [], sayNo = 0; const voices = {};
+const VOICED = ['ru','en','sr','es','fr','de','it','pt']; let voiceOn = store.get('voice') !== '0', actx = null, talk = [], sayNo = 0, spoke = false; const voices = {};
+// Звук смешивается с чужой музыкой, а не забирает её. Ставим до первого звука и перед каждой фразой
+const mixSound = () => { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch {} };
+mixSound();
 // Разрешение на звук браузер даёт только в момент нажатия
 function wakeAudio() {
-  if (!voiceOn || !VOICED.includes(lang)) return; try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch {}
+  if (!voiceOn || !VOICED.includes(lang)) return; mixSound();
   try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(() => {}); loadVoice(lang); } catch {}
 }
 const loadVoice = l => voices[l] ??= Promise.all([fetch(`voice/${l}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(`voice/${l}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no)))]).then(([map, buf]) => ({ map, buf })).catch(e => { console.warn('voice', e); setTimeout(() => delete voices[l], 5000); return null; });
-function hush() { sayNo++; talk.forEach(s => { try { s.stop(); } catch {} }); talk = []; window.speechSynthesis?.cancel(); }
+function hush() { sayNo++; talk.forEach(s => { try { s.stop(); } catch {} }); talk = []; if (spoke) speechSynthesis.cancel(); }
 async function say(keys, text) {
   if (!voiceOn) return; hush(); const no = sayNo;
-  if (VOICED.includes(lang) && actx) {
-    if (actx.state !== 'running') actx.resume().catch(() => {}); const v = await loadVoice(lang); if (no !== sayNo || !v) return;
+  if (VOICED.includes(lang)) { // системный голос здесь не включаем никогда: он останавливает музыку
+    if (!actx) return; mixSound(); if (actx.state !== 'running') actx.resume().catch(() => {}); const v = await loadVoice(lang); if (no !== sayNo || !v) return;
     let at = actx.currentTime + .05; for (const k of keys) { const c = v.map[k]; if (!c) continue; const s = actx.createBufferSource(); s.buffer = v.buf; s.connect(actx.destination); s.start(at, Math.max(0, c[0] - .02), c[1] + .1); at += c[1] + .1; talk.push(s); }
     return;
   }
-  if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; speechSynthesis.speak(u);
+  if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.lang = { zh:'zh-CN', sr:'sr-RS' }[lang] || lang; spoke = true; speechSynthesis.speak(u);
 }
 const sayTurn = (s, d) => { const k = TURN[s.type] || 't_cont', T = turnText(s); say([...(d ? ['in' + Math.min(400, Math.max(50, Math.round(d / 50) * 50))] : []), k === 't_ring' ? k + Math.min(8, s.n || 1) : k], d ? `${t('in_')} ${dist(d)}: ${T}` : T); };
 function paintVoice() { const b = $('#voice'); b.setAttribute('aria-pressed', voiceOn); b.title = b.ariaLabel = t(voiceOn ? 'voiceOff' : 'voiceOn'); b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 12H10L17 6V26L10 20H5Z"/>${voiceOn ? '<path d="M21 12Q24 16 21 20M24.500 8Q30 16 24.500 24"/>' : '<path d="M22 12L29 20M29 12L22 20"/>'}</svg>`; }
@@ -820,3 +823,20 @@ addEventListener('hashchange', () => { stopNav(); fromLink(); if (st.link && st.
 fromLink();
 locate(true);
 if (TG?.isVersionAtLeast('6.9') && !car) TG.CloudStorage.getItem('car', (e, v) => { try { const c = JSON.parse(v); if (!car && Array.isArray(c?.p)) { car = c; paintCar(); drawPins(); } } catch {} });
+
+/* ---------- свежая версия ---------- */
+// Телефон держит вкладку открытой днями. Если на сайте версия новее, перезагружаемся, но не во время поездки и не поверх маршрута
+let checked = 0, hidAt = 0;
+async function refreshApp() {
+  if (!/^http/.test(location.protocol) || document.hidden || Date.now() - checked < 60000) return; checked = Date.now();
+  // Маршрут, к которому не возвращались три часа, переносим в новую версию ссылкой: те же остановки, начало там, где человек сейчас
+  const old = st.trip && !TG && hidAt && Date.now() - hidAt > 108e5 && st.from?.name.startsWith(t('myloc')), typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  const idle = () => !nav && (old || !st.trip && !st.to) && !st.adding && !typing() && !document.querySelector('dialog[open]');
+  try {
+    const u = location.pathname, r = await fetch(u, { method:'HEAD', cache:'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m || Date.parse(m) - Date.parse(document.lastModified) < 2000 || store.get('reloaded') === m) return;
+    if (!(await fetch(u, { cache:'reload' }).then(x => x.ok && x.arrayBuffer())) || !idle()) { checked = 0; return; }
+    if (old) history.replaceState(null, '', '#r=' + [...st.stops, st.to].map(s => encodeURIComponent(`${s.p[1]},${s.p[0]},${s.name.replaceAll('~', ' ')}`)).join('~'));
+    store.set('reloaded', m); location.reload();
+  } catch {}
+}
+refreshApp(); addEventListener('pageshow', refreshApp); document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else refreshApp(); });
