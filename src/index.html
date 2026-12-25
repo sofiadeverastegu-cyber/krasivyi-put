@@ -19,21 +19,25 @@
 <aside id="panel">
   <header><h1 data-t="title"></h1><select id="lang" aria-label="Language"></select></header>
   <section id="car"></section>
+  <div id="plan" role="radiogroup"><button type="button" role="radio" data-plan="go"></button><button type="button" role="radio" data-plan="ride"></button></div>
   <form id="form" autocomplete="off">
     <div class="ends">
       <div class="field"><label for="from" data-t="from"></label><input id="from" data-ph="ph"><button type="button" id="loc" class="ico" data-title="myloc"></button><ul class="sug" id="from-s" hidden></ul></div>
+      <div id="vias"></div>
+      <div class="field" id="viarow" hidden><label for="via" data-t="via"></label><input id="via" data-ph="ph"><button type="button" id="viax" class="ico" data-title="cancel"></button><ul class="sug" id="via-s" hidden></ul></div>
       <div class="field"><label for="to" data-t="to"></label><input id="to" data-ph="ph"><button type="button" id="swap" class="ico" data-title="swap"></button><ul class="sug" id="to-s" hidden></ul></div>
     </div>
+    <button type="button" id="addvia"></button>
     <p id="geomsg" class="bad" role="alert" hidden></p>
     <div id="modes" role="radiogroup"></div>
-    <fieldset><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
-    <div class="two">
-      <label><span data-t="extra"></span><select id="budget"></select></label>
+    <fieldset id="wantrow"><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
+    <div class="two" id="tworow">
+      <label><span id="budgetname"></span><select id="budget"></select></label>
       <label><span data-t="nstops"></span><select id="nstops"><option>1<option>2<option selected>3<option>4<option>5</select></label>
     </div>
     <label class="when" id="whenrow" hidden><span data-t="when"></span><input type="datetime-local" id="when" class="name"></label>
     <label class="check" id="calmrow"><input type="checkbox" id="calm"><span data-t="calm"></span></label>
-    <button id="build" class="main" data-t="build"></button>
+    <button id="build" class="main"></button>
   </form>
   <p id="status" role="status" hidden></p>
   <section id="result" hidden></section>

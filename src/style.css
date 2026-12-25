@@ -173,3 +173,9 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 #voice svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#voice .f{fill:currentColor}#navbar #voice[aria-pressed=false]{background:var(--tint);color:var(--soft)}
 /* Узкая плашка, чтобы не закрывать стрелку посередине */
 #speedcam{flex-wrap:wrap;width:146px!important;box-sizing:border-box;padding:8px 10px!important;gap:4px 8px}#speedcam span{flex:1 1 100%;font-size:15px}
+/* Две плашки: доехать и покататься */
+#plan{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin-bottom:14px}#plan button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 10px;border-radius:18px;background:var(--tint);color:var(--ink);font-family:KpStrong,KpText,system-ui,sans-serif;font-size:17px;line-height:1.15}
+#plan img{width:30px;height:30px;object-fit:contain}#plan button[aria-checked=true]{background:var(--pine);color:var(--onpine)}
+#vias .field{border-top:1px solid var(--line);min-height:50px}#vias b{overflow-wrap:anywhere;padding:8px 0}#vias+.field,#viarow+.field{border-top:1px solid var(--line)}
+#addvia{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--pine);padding:0 6px}.sum.one{grid-template-columns:1fr;margin-top:16px}.sum.one b{font-size:32px}.sum.one span{font-size:17px}
+.field{grid-template-columns:84px 1fr 44px}.field label{font-size:13.5px}

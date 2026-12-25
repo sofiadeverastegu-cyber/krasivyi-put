@@ -204,6 +204,12 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 #voice svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#voice .f{fill:currentColor}#navbar #voice[aria-pressed=false]{background:var(--tint);color:var(--soft)}
 /* Узкая плашка, чтобы не закрывать стрелку посередине */
 #speedcam{flex-wrap:wrap;width:146px!important;box-sizing:border-box;padding:8px 10px!important;gap:4px 8px}#speedcam span{flex:1 1 100%;font-size:15px}
+/* Две плашки: доехать и покататься */
+#plan{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin-bottom:14px}#plan button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 10px;border-radius:18px;background:var(--tint);color:var(--ink);font-family:KpStrong,KpText,system-ui,sans-serif;font-size:17px;line-height:1.15}
+#plan img{width:30px;height:30px;object-fit:contain}#plan button[aria-checked=true]{background:var(--pine);color:var(--onpine)}
+#vias .field{border-top:1px solid var(--line);min-height:50px}#vias b{overflow-wrap:anywhere;padding:8px 0}#vias+.field,#viarow+.field{border-top:1px solid var(--line)}
+#addvia{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--pine);padding:0 6px}.sum.one{grid-template-columns:1fr;margin-top:16px}.sum.one b{font-size:32px}.sum.one span{font-size:17px}
+.field{grid-template-columns:84px 1fr 44px}.field label{font-size:13.5px}
 </style>
 </head>
 <body>
@@ -211,21 +217,25 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 <aside id="panel">
   <header><h1 data-t="title"></h1><select id="lang" aria-label="Language"></select></header>
   <section id="car"></section>
+  <div id="plan" role="radiogroup"><button type="button" role="radio" data-plan="go"></button><button type="button" role="radio" data-plan="ride"></button></div>
   <form id="form" autocomplete="off">
     <div class="ends">
       <div class="field"><label for="from" data-t="from"></label><input id="from" data-ph="ph"><button type="button" id="loc" class="ico" data-title="myloc"></button><ul class="sug" id="from-s" hidden></ul></div>
+      <div id="vias"></div>
+      <div class="field" id="viarow" hidden><label for="via" data-t="via"></label><input id="via" data-ph="ph"><button type="button" id="viax" class="ico" data-title="cancel"></button><ul class="sug" id="via-s" hidden></ul></div>
       <div class="field"><label for="to" data-t="to"></label><input id="to" data-ph="ph"><button type="button" id="swap" class="ico" data-title="swap"></button><ul class="sug" id="to-s" hidden></ul></div>
     </div>
+    <button type="button" id="addvia"></button>
     <p id="geomsg" class="bad" role="alert" hidden></p>
     <div id="modes" role="radiogroup"></div>
-    <fieldset><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
-    <div class="two">
-      <label><span data-t="extra"></span><select id="budget"></select></label>
+    <fieldset id="wantrow"><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
+    <div class="two" id="tworow">
+      <label><span id="budgetname"></span><select id="budget"></select></label>
       <label><span data-t="nstops"></span><select id="nstops"><option>1<option>2<option selected>3<option>4<option>5</select></label>
     </div>
     <label class="when" id="whenrow" hidden><span data-t="when"></span><input type="datetime-local" id="when" class="name"></label>
     <label class="check" id="calmrow"><input type="checkbox" id="calm"><span data-t="calm"></span></label>
-    <button id="build" class="main" data-t="build"></button>
+    <button id="build" class="main"></button>
   </form>
   <p id="status" role="status" hidden></p>
   <section id="result" hidden></section>
@@ -374,6 +384,21 @@ camS:['Камера на скорость','Speed camera','Kamera za brzinu','�
 camR:['Камера на красный свет','Red light camera','Kamera za crveno svetlo','闯红灯摄像头','Cámara de semáforo','Radar de feu rouge','Rotlichtblitzer','Telecamera al semaforo','Câmera de sinal vermelho','Kırmızı ışık kamerası','كاميرا الإشارة الحمراء','信号無視カメラ'],
 camB:['Скорость и красный свет','Speed and red light','Brzina i crveno svetlo','测速和闯红灯','Velocidad y semáforo','Vitesse et feu rouge','Tempo und Rotlicht','Velocità e semaforo','Velocidade e sinal vermelho','Hız ve kırmızı ışık','السرعة والإشارة الحمراء','速度と信号無視'],
 camA:['Средняя скорость на участке','Average speed check','Prosečna brzina na deonici','区间测速','Velocidad media en el tramo','Vitesse moyenne sur la section','Abschnittskontrolle','Velocità media nel tratto','Velocidade média no trecho','Ortalama hız kontrolü','متوسط السرعة','区間速度取締'],
+planGo:['Доехать','Get there','Stići','前往','Llegar','Y aller','Ankommen','Arrivare','Chegar','Git','الوصول','目的地へ'],
+planRide:['Хочу покататься','Just for a ride','Hoću da se vozim','想兜兜风','Quiero pasear','Envie de balade','Spazierfahrt','Voglio fare un giro','Quero passear','Gezmek istiyorum','أريد جولة','ドライブしたい'],
+via:['Остановка','Stop','Stanica','途经点','Parada','Étape','Stopp','Tappa','Parada','Durak','توقف','経由地'],
+addvia:['Добавить остановку','Add a stop','Dodaj stanicu','添加途经点','Añadir una parada','Ajouter une étape','Stopp hinzufügen','Aggiungi una tappa','Adicionar parada','Durak ekle','إضافة توقف','経由地を追加'],
+buildGo:['Построить маршрут','Build the route','Napravi put','规划路线','Crear ruta','Tracer l’itinéraire','Route planen','Crea percorso','Criar rota','Rotayı oluştur','إنشاء المسار','ルートを作成'],
+buildLoop:['Придумать поездку','Plan me a ride','Smisli mi vožnju','帮我规划一圈','Planear un paseo','Imaginer une balade','Ausfahrt vorschlagen','Proponi un giro','Planejar um passeio','Bana bir gezi planla','اقترح جولة','ドライブを提案'],
+optional:['Можно не указывать','Optional','Nije obavezno','可不填','Opcional','Facultatif','Optional','Facoltativo','Opcional','İsteğe bağlı','اختياري','省略できます'],
+rideTime:['Сколько кататься','How long to ride','Koliko dugo','兜风时长','Cuánto tiempo','Durée de la balade','Wie lange','Quanto tempo','Quanto tempo','Ne kadar süre','مدة الجولة','所要時間'],
+along:['Красивые места по пути','Beautiful places on the way','Lepa mesta usput','沿途美景','Lugares bonitos en el camino','Beaux lieux en route','Schöne Orte am Weg','Bei posti lungo la strada','Lugares bonitos no caminho','Yoldaki güzel yerler','أماكن جميلة في الطريق','途中の絶景'],
+arrive:['прибытие в','arrive at','dolazak u','到达时间','llegada a las','arrivée à','Ankunft um','arrivo alle','chegada às','varış','الوصول في','到着'],
+ideas:['Красивые места рядом','Beautiful places nearby','Lepa mesta u blizini','附近美景','Lugares bonitos cerca','Beaux lieux à proximité','Schöne Orte in der Nähe','Bei posti vicini','Lugares bonitos por perto','Yakındaki güzel yerler','أماكن جميلة قريبة','近くの絶景'],
+toHere:['Доехать сюда','Go here','Idi ovde','前往这里','Ir aquí','Y aller','Hierher fahren','Vai qui','Ir para cá','Buraya git','اذهب إلى هنا','ここへ行く'],
+back:['Обратно, откуда выехали','Back to where you started','Nazad na početak','返回出发地','De vuelta al inicio','Retour au départ','Zurück zum Start','Ritorno al punto di partenza','De volta ao início','Başlangıca dönüş','العودة إلى نقطة البداية','出発地に戻る'],
+sLoop:['Придумываю поездку…','Planning a ride…','Smišljam vožnju…','正在规划…','Planeando el paseo…','Je prépare la balade…','Ausfahrt wird geplant…','Preparo il giro…','Planejando o passeio…','Gezi planlanıyor…','جارٍ التخطيط للجولة…','ドライブを計画中…'],
+eLoopBus:['Для автобуса и поезда укажите, куда ехать','For bus and train, enter a destination','Za autobus i voz unesite odredište','公交与火车需填写目的地','Para bus y tren, indica el destino','Pour le bus et le train, indiquez la destination','Für Bus und Bahn bitte ein Ziel angeben','Per bus e treno indica la destinazione','Para ônibus e trem, informe o destino','Otobüs ve tren için varış yeri girin','للحافلة والقطار حدد الوجهة','バスと電車は目的地を入力してください'],
 look:['Сменить стиль','Change style','Promeni stil','切换风格','Cambiar estilo','Changer de style','Stil wechseln','Cambia stile','Mudar estilo','Tarzı değiştir','تغيير النمط','スタイルを変更'],
 locating:['Определяю, где вы…','Finding where you are…','Tražim gde ste…','正在定位…','Buscando tu ubicación…','Localisation en cours…','Standort wird ermittelt…','Cerco la tua posizione…','Buscando sua localização…','Konumunuz bulunuyor…','جارٍ تحديد موقعك…','現在地を取得中…'],
 eDenied:['Доступ к геопозиции закрыт, поэтому я не вижу, где вы. Можно ввести адрес в поле «Откуда».','Location access is off, so I cannot see where you are. You can type an address in “From”.','Pristup lokaciji je isključen. Možete upisati adresu u polje „Odakle“.','定位权限已关闭，您可以在“起点”中输入地址。','El acceso a la ubicación está desactivado. Puedes escribir una dirección en «Desde».','L’accès à la position est désactivé. Saisissez une adresse dans « Départ ».','Der Standortzugriff ist aus. Sie können bei „Start“ eine Adresse eingeben.','L’accesso alla posizione è disattivato. Puoi scrivere un indirizzo in «Partenza».','O acesso à localização está desativado. Digite um endereço em “De”.','Konum erişimi kapalı. “Nereden” alanına adres yazabilirsiniz.','الوصول إلى الموقع مغلق. يمكنك كتابة عنوان في خانة «من».','位置情報がオフです。「出発地」に住所を入力できます。'],
@@ -1831,6 +1856,7 @@ const I = {
   odd:'<path d="M12 3l2.600 5.700 6.200.700-4.600 4.200 1.300 6.100L12 16.600 6.500 19.700l1.300-6.100L3.200 9.400l6.200-.7z"/>',
   loc:'<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   swap:'<path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
@@ -1876,7 +1902,7 @@ if (TG) {
   document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a) { e.preventDefault(); TG.openLink(a.href); } });
 }
 
-const st = { from:null, to:null, mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], must:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
+const st = { from:null, to:null, plan:'go', loop:false, ride:120, ideas:[], mode:'car', cats:new Set(CATS), budget:60, max:3, calm:false, direct:null, trip:null, stops:[], must:[], cands:[], used:new Set(), mine:[], adding:false, busy:0 };
 
 /* ---------- геометрия ---------- */
 const R = Math.PI / 180;
@@ -1993,7 +2019,7 @@ function setupField(id) {
   };
   const deep = async () => { const n = ++seq; try { const l = await searchDeep(inp.value); if (n === seq) draw(l); } catch { if (n === seq) { box.hidden = true; status(t('eSearch2'), true); } } };
   inp.addEventListener('input', () => {
-    st[id] = null; if (id === 'to') st.must = []; clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
+    st[id] = null; if (id === 'to') paintForm(); clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
     const local = searchSerbia(q); if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
     timer = setTimeout(async () => {
       const n = ++seq, [w, p] = await Promise.allSettled([searchWiki(q), searchPhoton(q)]);
@@ -2005,15 +2031,20 @@ function setupField(id) {
   inp.addEventListener('keydown', e => {
     if (e.key === 'Escape') box.hidden = true;
     if (e.key === 'ArrowDown') { e.preventDefault(); box.querySelector('button')?.focus(); }
-    if (e.key === 'Enter' && !st[id]) { e.preventDefault(); clearTimeout(timer); if (items.length && !box.hidden) setPoint(id, items[0]); else deep(); }
+    if (e.key === 'Enter' && !st[id]) { e.preventDefault(); clearTimeout(timer); if (items.length && !box.hidden) choose(id, items[0]); else deep(); }
   });
-  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if ('deep' in b.dataset) deep(); else setPoint(id, items[b.dataset.i]); });
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if ('deep' in b.dataset) deep(); else choose(id, items[b.dataset.i]); });
   document.addEventListener('pointerdown', e => { if (!inp.parentNode.contains(e.target)) box.hidden = true; });
 }
+// Обычный навигатор строит маршрут сразу, как только известны оба конца
+const autoGo = () => { if (st.plan === 'go' && st.from && st.to) build(); };
+function choose(id, x) { setPoint(id, x); $('#' + id).blur(); autoGo(); }
 function setPoint(id, x) {
-  if (id === 'to') st.must = [];
-  st[id] = x; $('#' + id).value = x ? x.name : ''; $(`#${id}-s`).hidden = true;
-  clearTrip(); drawPins();
+  $(`#${id}-s`).hidden = true;
+  if (id === 'via') { st.must.push({ ...x, id:'v' + uid(), must:true }); $('#via').value = ''; $('#viarow').hidden = true; clearTrip(); paintForm(); return; }
+  if (id === 'to') st.loop = false;
+  st[id] = x; $('#' + id).value = x ? x.name : '';
+  clearTrip(); drawPins(); paintForm();
   if (st.from && st.to) fit([st.from.p, st.to.p]); else if (x) map.flyTo({ center:x.p, zoom:11 });
 }
 
@@ -2178,17 +2209,19 @@ function pick() {
 
 /* ---------- сценарий ---------- */
 function status(msg, bad) { const s = $('#status'); s.hidden = !msg; s.textContent = msg || ''; s.className = bad ? 'bad' : ''; }
-function clearTrip() { st.busy++; st.direct = st.trip = null; st.stops = []; st.cands = []; st.used.clear(); $('#result').hidden = true; $('#build').disabled = false; status(''); setLine('trip', []); setLine('direct', []); drawPins(); }
-async function build(fresh = true, scenic = true) {
+function clearTrip() { st.busy++; if (st.loop) { st.loop = false; st.to = null; } st.direct = st.trip = null; st.stops = []; st.cands = []; st.used.clear(); $('#result').hidden = true; $('#build').disabled = false; status(''); setLine('trip', []); setLine('direct', []); drawPins(); if (st.plan === 'ride') render(); }
+async function build(fresh = true, scenic = st.plan === 'ride') {
+  if (scenic && st.from && (!st.to || st.loop)) return buildLoop(fresh);
   if (!st.from || !st.to) { status(t('ePoint'), true); $(st.from ? '#to' : '#from').focus(); return; }
   if (fresh) clearTrip(); const run = ++st.busy, alive = () => run === st.busy; $('#build').disabled = true;
   try {
     if (!st.direct) { status(t('sRoute')); const d = await route([st.from.p, ...st.must.map(s => s.p), st.to.p]); if (!alive()) return; st.direct = d; st.trip = d; setLine('direct', d.line); fit(d.line);
-      if (st.must.length) { let sum = 0; st.must.forEach((s, i) => s.at = (sum += d.legs[i].dist ?? 0) / d.dist * d.cum.at(-1)); st.stops = [...st.must]; render(); showTrip(); } }
+      if (st.must.length) { let sum = 0; st.must.forEach((s, i) => s.at = (sum += d.legs[i].dist ?? 0) / d.dist * d.cum.at(-1)); st.stops = [...st.must]; } }
+    if (!scenic) { status(''); render(); showTrip(); return; } // обычный навигатор: только дорога
+    if (st.must.length) { render(); showTrip(); }
     status(t('sPlaces'));
     try { const c = await findPlaces(); if (!alive()) return; st.cands = c; } catch { if (!alive()) return; render(); status(t('eSearch'), true); return; }
     status(t('sPick')); await exactDetours(); if (!alive()) return;
-    if (!scenic) { status(''); render(); return; } // маршрут по ссылке: красивые места только предлагаем
     const withMust = l => [...st.must, ...l].sort((a, b) => a.at - b.at);
     let stops = pick(), trip = null, busy = false;
     // если реальный маршрут не влез в запас времени, убираем самый дорогой заезд
@@ -2207,13 +2240,61 @@ async function build(fresh = true, scenic = true) {
   } catch (e) { console.warn(e); if (alive()) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
   finally { if (alive()) $('#build').disabled = false; }
 }
+// «Хочу покататься» без адреса: круг от того места, где человек сейчас, через красивые места и обратно
+const inCats = x => st.cats.has(x.cat);
+const beauty = x => Math.log2((x.links || 0) + 1) + (x.img ? 2.5 : 0) + (x.mine ? 4 : 0) + ({ nature:1.2, water:1.4, view:2, spirit:.3, odd:.2, history:.6 }[x.cat]);
+const allPlaces = () => [...minePlaces(), ...places.map(placeOf)].filter(inCats);
+async function loopTimes(pts) {
+  const m = MODES[st.mode], guess = pts.map(a => pts.map(b => hav(a, b) * 1.4 / (m.kmh * .75 / 3.6)));
+  if (!OSRM[st.mode] || calmCar()) return guess;
+  try { return (await osrm('table', pts, { annotations:'duration' })).durations.map((r, i) => r.map((v, j) => v ?? guess[i][j] * 9)); } catch (e) { console.warn('table', e.message); return guess; }
+}
+const loopCost = (D, o) => o.reduce((s, x, i) => s + D[i ? o[i-1] : 0][x], 0) + (o.length ? D[o.at(-1)][0] : 0);
+// Куда вставить место, чтобы крюк был меньше всего
+function cheapest(D, o, x) { let best = { add:Infinity, i:0 }; for (let i = 0; i <= o.length; i++) { const a = i ? o[i-1] : 0, b = i < o.length ? o[i] : 0, add = D[a][x] + D[x][b] - (o.length ? D[a][b] : 0); if (add < best.add) best = { add, i }; } return best; }
+function planLoop(D, c, limit) {
+  let best = null; const apart = Math.max(240, limit * .05);
+  for (let s = 1; s <= c.length; s++) {
+    let o = [s], time = loopCost(D, o); if (time > limit) continue;
+    while (o.length < st.max) {
+      let pick = null; for (let x = 1; x <= c.length; x++) {
+        if (o.includes(x) || o.some(y => Math.min(D[x][y], D[y][x]) < apart)) continue; const same = o.filter(y => c[y-1].cat === c[x-1].cat).length; if (same && st.cats.size > 1 && same >= Math.ceil(st.max / 2)) continue;
+        const k = cheapest(D, o, x); if (time + k.add > limit) continue; const v = c[x-1].score / Math.sqrt(k.add / 60 + 8); if (!pick || v > pick.v) pick = { x, v, ...k };
+      }
+      if (!pick) break; o.splice(pick.i, 0, pick.x); time += pick.add;
+    }
+    const v = o.reduce((a, x) => a + c[x-1].score, 0) * (.4 + .6 * Math.min(1, time / (limit * .8))); if (!best || v > best.v) best = { v, o };
+  }
+  return best?.o || [];
+}
+async function buildLoop(fresh) {
+  if (st.mode === 'transit') { status(t('eLoopBus'), true); $('#to').focus(); return; }
+  const used = fresh ? new Set() : new Set(st.used); clearTrip(); st.used = used; const run = ++st.busy, alive = () => run === st.busy; $('#build').disabled = true; status(t('sLoop'));
+  try {
+    const A = st.from.p, limit = st.ride * 60, reach = limit / 3600 * MODES[st.mode].kmh * 1000 * .36, c = [];
+    const near = allPlaces().map(x => ({ ...x, far:hav(A, x.p), score:beauty(x) })).filter(x => x.far < reach && x.far > Math.min(1500, reach * .06) && !used.has(x.id) && (x.img || x.mine));
+    for (const x of near.sort((a, b) => b.score * (.5 + b.far / reach) - a.score * (.5 + a.far / reach))) { if (c.length >= 45) break; if (!c.some(y => hav(x.p, y.p) < 200 || y.name === x.name)) c.push(x); }
+    const D = await loopTimes([A, ...c.map(x => x.p)]); if (!alive()) return;
+    let o = planLoop(D, c, limit), trip = null;
+    while (o.length) { trip = await route([A, ...o.map(i => c[i-1].p), A]); if (!alive()) return; if (trip.time <= limit * 1.1 || o.length === 1) break;
+      const cost = o.map((x, i) => D[i ? o[i-1] : 0][x] + D[x][o[i+1] ?? 0] - D[i ? o[i-1] : 0][o[i+1] ?? 0]); o = o.filter((_, i) => i !== cost.indexOf(Math.max(...cost))); }
+    if (!trip) { status(t('eNoPlaces'), true); return; }
+    trip.loop = true; st.loop = true; st.to = { p:A, name:t('back'), sub:'', cc:st.from.cc }; st.stops = o.map((x, i) => Object.assign(c[x-1], { at:i })); st.stops.forEach(s => st.used.add(s.id));
+    c.forEach((x, i) => { x.detour = cheapest(D, o.filter(y => y !== i + 1), i + 1).add; x.exact = !!OSRM[st.mode] && !calmCar(); }); st.cands = c.sort((a, b) => rank(b) - rank(a));
+    st.direct = st.trip = trip; status(''); render(); showTrip();
+  } catch (e) { console.warn(e); if (alive()) status(t(e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
+  finally { if (alive()) $('#build').disabled = false; }
+}
 async function setStops(stops) {
-  if (st.must.some(m => !stops.includes(m))) { st.must = st.must.filter(m => stops.includes(m)); return build(true, false); }
-  const run = ++st.busy; stops.sort((a, b) => a.at - b.at); status(t('sRoute'));
-  try { const trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); if (run !== st.busy) return; st.stops = stops; st.trip = trip; status(''); render(); showTrip(); }
+  if (st.must.some(m => !stops.includes(m))) { st.must = st.must.filter(m => stops.includes(m)); paintForm(); return build(); }
+  if (st.loop && !stops.length) { clearTrip(); return; }
+  const run = ++st.busy; if (!st.loop) stops.sort((a, b) => a.at - b.at); status(t('sRoute'));
+  try { const trip = await route([st.from.p, ...stops.map(s => s.p), st.to.p]); if (run !== st.busy) return; trip.loop = st.loop; st.stops = stops; st.trip = trip; status(''); render(); showTrip(); }
   catch (e) { if (run === st.busy) status(t(st.mode === 'transit' || e.status === 400 ? 'eNoRoute' : 'eBusy'), true); }
 }
-const addStop = x => { if (!st.direct || st.stops.includes(x)) return; if (x.at == null) x.at = project(st.direct.line, st.direct.cum, x.p).at; setStops([...st.stops, x]); };
+const addStop = x => { if (!st.direct || st.stops.includes(x)) return;
+  if (st.loop) { const P = [st.from.p, ...st.stops.map(s => s.p), st.from.p]; let i = 0, m = Infinity; for (let k = 0; k < P.length - 1; k++) { const d = hav(P[k], x.p) + hav(x.p, P[k+1]) - hav(P[k], P[k+1]); if (d < m) { m = d; i = k; } } const s = [...st.stops]; s.splice(i, 0, x); setStops(s); return; }
+  if (x.at == null) x.at = project(st.direct.line, st.direct.cum, x.p).at; setStops([...st.stops, x]); };
 
 /* ---------- вывод ---------- */
 const dur = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? `${h} ${t('h')} ${m % 60 ? m % 60 + ' ' + t('min') : ''}`.trim() : `${m} ${t('min')}`; };
@@ -2227,20 +2308,26 @@ function pic(x, big) {
   return x.img ? `<img class="pic" loading="lazy" src="${esc(thumb(x.img, big ? 960 : 500))}" alt="" data-ph="${x.cat}">` : `<span class="pic no" data-lazy="${esc(x.id)}"><img alt="" src="${artImg(kindOf(x))}"></span>`;
 }
 const plus = x => `+${dur(x.detour)}`;
-const all = () => [...st.cands, ...st.stops, ...minePlaces()];
+const all = () => [...st.cands, ...st.stops, ...st.ideas, ...minePlaces()];
 const byId = id => all().find(x => x.id === id);
 function legText(l) {
   if (!l.parts) return `<span class="leg">${dur(l.time)} · ${dist(l.dist)}</span>`;
   return l.parts.map(p => `<span class="leg">${clock(p.dep)} – ${clock(p.arr)} · <b>${esc(p.mode === 'WALK' ? t('walk') : p.name || p.mode)}</b> ${esc(p.mode === 'WALK' ? dur(p.dur) : `${p.from} → ${p.to}`)}</span>`).join('');
 }
+// Пока поездка не выбрана, показываем красивые места поблизости
+function renderIdeas(r) {
+  const A = st.from?.p || [20.4573, 44.8178]; st.ideas = [];
+  for (const x of allPlaces().filter(x => x.img || x.mine).map(x => ({ ...x, far:hav(A, x.p) })).sort((a, b) => beauty(b) / (1 + b.far / 25000) - beauty(a) / (1 + a.far / 25000))) { if (st.ideas.length >= 12) break; if (!st.ideas.some(y => hav(x.p, y.p) < 200)) st.ideas.push(x); }
+  r.hidden = !st.ideas.length; r.innerHTML = `<h2>${t('ideas')}</h2><div class="grid">${st.ideas.map(x => `<div class="cell"><button class="card" data-open="${esc(x.id)}">${pic(x)}<span class="cap">${esc(x.name)}</span><span class="meta">${t(x.cat)}, ${dist(x.far)}</span></button><button class="quiet" data-to="${esc(x.id)}">${t('toHere')}</button></div>`).join('')}</div>`; lazyPhotos(r);
+}
 function render() {
-  const r = $('#result'), D = st.direct, T = st.trip; if (!D) { r.hidden = true; return; }
-  const rest = st.cands.filter(x => !st.stops.includes(x) && !x.bad).slice(0, 24);
-  r.innerHTML = `<div class="sum"><div><span>${t('direct')}</span><b>${dur(D.time)}</b><span>${dist(D.dist)}</span></div>
-<div class="s"><span>${t('scenic')}</span><b>${dur(T.time)}</b><span>${dist(T.dist)}${T !== D ? `, ${T.time >= D.time ? '+' : '−'}${dur(Math.abs(T.time - D.time))}` : ''}</span></div></div>
+  const r = $('#result'), D = st.direct, T = st.trip, ride = st.plan === 'ride'; if (!D) { if (ride) renderIdeas(r); else r.hidden = true; return; }
+  const rest = ride ? st.cands.filter(x => !st.stops.includes(x) && !x.bad).slice(0, 24) : [];
+  r.innerHTML = `${ride && !st.loop ? `<div class="sum"><div><span>${t('direct')}</span><b>${dur(D.time)}</b><span>${dist(D.dist)}</span></div>
+<div class="s"><span>${t('scenic')}</span><b>${dur(T.time)}</b><span>${dist(T.dist)}${T !== D ? `, ${T.time >= D.time ? '+' : '−'}${dur(Math.abs(T.time - D.time))}` : ''}</span></div></div>` : `<div class="sum one"><div class="s"><b>${dur(T.time)}</b><span>${dist(T.dist)}, ${t('arrive')} ${clock(T.transit ? T.legs.at(-1).arr : Date.now() + T.time * 1000)}</span></div></div>`}
 <ol class="track"><li>${esc(st.from.name)}${legText(T.legs[0])}</li>${st.stops.map((s, i) => `<li class="st">${s.must ? `<b>${esc(s.name)}</b> ` : `<button class="card" data-open="${esc(s.id)}">${pic(s)}<span class="cap">${esc(s.name)}</span><span class="meta">${t(s.cat)}</span></button>`}<button class="rm" data-rm="${esc(s.id)}">${t('remove')}</button>${T.legs[i+1] ? legText(T.legs[i+1]) : ''}</li>`).join('')}<li>${esc(st.to.name)}</li></ol>
 ${T.transit && st.stops.length ? `<p class="small">${t('stay')}</p>` : ''}
-<div class="row">${T.transit ? '' : `<button class="main" id="go">${t('go')}</button><button class="quiet" id="demo">${t('demo')}</button>`}<button class="quiet" id="other">${st.cands.length ? t('other') : t('again')}</button></div>
+<div class="row">${T.transit ? '' : `<button class="main" id="go">${t('go')}</button><button class="quiet" id="demo">${t('demo')}</button>`}${ride ? `<button class="quiet" id="other">${st.cands.length ? t('other') : t('again')}</button>` : `<button class="quiet" id="along">${t('along')}</button>`}</div>
 <p class="links"><span>${t('openin')}</span>${extLinks()}</p>
 ${rest.length ? `<h2>${t('more')}</h2><div class="grid">${rest.map(x => `<div class="cell"><button class="card" data-open="${esc(x.id)}">${pic(x)}<span class="cap">${esc(x.name)}</span><span class="meta">${t(x.cat)}, ${x.exact ? '' : '≈'}${plus(x)}</span></button><button class="quiet" data-add="${esc(x.id)}">${t('add')}</button></div>`).join('')}</div>` : ''}`;
   r.hidden = false; lazyPhotos(r);
@@ -2277,7 +2364,7 @@ function dress() { const h = document.documentElement; h.dataset.theme = theme; 
 if (THEMES[store.get('theme')]) theme = store.get('theme'); dress();
 const map = new maplibregl.Map({ container:'map', style:{ version:8, sources:{}, layers:[{ id:'land', type:'background', paint:{ 'background-color':C.land } }] }, center:[20.6, 44.2], zoom:6.4, maxPitch:60, attributionControl:{ compact:true } });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'top-right');
-map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; d.innerHTML = '<button type="button" class="look"></button>'; d.firstChild.onclick = () => { theme = theme === 'pink' ? 'color' : 'pink'; store.set('theme', theme); dress(); paintLook(); mapLang(); refreshMine(); }; return d; }, onRemove() {} }, 'top-right');
+map.addControl({ onAdd() { const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group'; d.innerHTML = '<button type="button" class="look"></button>'; d.firstChild.onclick = () => { theme = theme === 'pink' ? 'color' : 'pink'; store.set('theme', theme); dress(); paintLook(); paintForm(); mapLang(); refreshMine(); }; return d; }, onRemove() {} }, 'top-right');
 // На кнопке нарисовано то, во что карта переоденется
 function paintLook() { const b = $('.look'), now = theme; theme = now === 'pink' ? 'color' : 'pink'; b.innerHTML = `<img alt="" src="${artImg(now === 'pink' ? 'oak1' : 'bow')}">`; theme = now; b.title = b.ariaLabel = t('look'); }
 const gj = c => ({ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates:c.length > 1 ? c : [[0,0],[0,0]] } });
@@ -2306,7 +2393,7 @@ async function mapLang() {
 map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return; const a = mapImage(e.id); if (a) map.addImage(e.id, ...a); });
 map.on('style.load', () => { if (!map.getSource('omt')) return; ready = true; for (const k of ['direct','trip']) map.getSource(k).setData(gj(lines[k])); setSrc('places', placesGJ()); setSrc('signs', signsGJ()); decorAt = null; calmMap(!!nav); if (nav) { nav.cutAt = 0; trimLine(nav.T, nav.at, map.getZoom()); } if (innerWidth < 821) setTimeout(() => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 2500); });
 // В дороге убираем подписи мест и мелочи, чтобы остались маршрут, улицы и знаки
-function calmMap(on) { if (!ready) return; map.setLayoutProperty('places', 'icon-size', on ? .5 : ['interpolate', ['linear'], ['zoom'], 6, .5, 10, .68, 15, .95]); map.setLayoutProperty('places', 'text-field', on ? '' : ['step', ['zoom'], '', 9.5, ['get','t']]); map.setLayoutProperty('t-poi', 'visibility', on ? 'none' : 'visible'); for (const k of ['direct','tripway']) map.setLayoutProperty(k, 'visibility', on ? 'none' : 'visible'); if (!on) setSrc('ahead', gjs([])); }
+function calmMap(on) { if (!ready) return; map.setLayoutProperty('places', 'icon-size', on ? .5 : ['interpolate', ['linear'], ['zoom'], 6, .5, 10, .68, 15, .95]); map.setLayoutProperty('places', 'text-field', on ? '' : ['step', ['zoom'], '', 9.5, ['get','t']]); map.setLayoutProperty('places', 'visibility', st.plan === 'ride' ? 'visible' : 'none'); map.setLayoutProperty('t-poi', 'visibility', on ? 'none' : 'visible'); for (const k of ['direct','tripway']) map.setLayoutProperty(k, 'visibility', on ? 'none' : 'visible'); if (!on) setSrc('ahead', gjs([])); }
 const placeOf = x => ({ id:x[0], p:[x[1], x[2]], name:placeName(x), cat:CATS[x[10]], kind:KINDS[x[3]], img:x[5], links:x[4] });
 map.on('click', 'places', e => { if (!st.adding && !nav) { const id = e.features[0].properties.id; openPlace(byId(id) || placeOf(places.find(x => x[0] === id))); } });
 map.on('mouseenter', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'places', () => { if (!st.adding) map.getCanvas().style.cursor = ''; });
@@ -2315,7 +2402,7 @@ map.on('moveend', () => decorLater(false)); map.on('sourcedata', e => { if (e.so
 map.once('idle', () => { if (innerWidth < 821) $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
 // Просмотр файла внутри других приложений закрывает доступ к сети: объясняем, а не показываем пустую карту
 map.on('error', e => { if (!/openfreemap\.org\/planet/.test(e.error?.message + e.error?.url) || map.isSourceLoaded?.('omt')) return; const n = $('#nomap'); n.textContent = t('eNoMap'); n.hidden = false; });
-fetch('places.json').then(r => r.json()).then(j => { places = j; setSrc('places', placesGJ()); decorLater(true); drawPins(); }).catch(() => {});
+fetch('places.json').then(r => r.json()).then(j => { places = j; setSrc('places', placesGJ()); decorLater(true); drawPins(); if (st.plan === 'ride' && !st.direct) render(); }).catch(() => {});
 function fit(c) { const b = c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])); map.fitBounds(b, { padding:Math.min(70, innerWidth / 8), maxZoom:14 }); }
 const kindOf = x => x.kind || KINDS[places.find(y => y[0] === x.id)?.[3]] || x.cat;
 function pin(p, cls, title, onclick, bg) {
@@ -2333,7 +2420,7 @@ function drawPins() {
   if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
   if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
 }
-function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); }
+function showTrip() { setLine('trip', st.trip.line); drawPins(); fit(st.trip.line); $('#result').scrollIntoView({ block:'start' }); } // на телефоне сразу видны время и «Поехали»
 map.on('click', async e => { if (!st.adding) return; const p = [e.lngLat.lng, e.lngLat.lat]; endAdd(); editPlace(p); });
 
 /* ---------- карточка места ---------- */
@@ -2344,13 +2431,15 @@ function openPlace(x) {
 <div class="body"><h2>${esc(x.name)}</h2><p class="small">${t(x.cat)}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
 ${my.length ? `<div class="thumbs">${my.map(b => `<img src="${photoURL(b)}" alt="">`).join('')}</div>` : ''}
 ${x.img ? `<p class="small">${x.nearImg ? t('near') + '. ' : ''}<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.img)}" target="_blank" rel="noopener">${t('source')}: Wikimedia Commons</a></p>` : ''}
-<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label>${own ? `<button class="quiet" id="d-del">${t('del')}</button>` : ''}<button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
+<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<button class="${st.direct ? 'quiet' : 'main'}" id="d-to">${t('toHere')}</button><label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label>${own ? `<button class="quiet" id="d-del">${t('del')}</button>` : ''}<button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
   dlg.showModal(); $('#d-close').onclick = () => dlg.close();
   if ($('#d-add')) $('#d-add').onclick = () => { dlg.close(); inTrip ? setStops(st.stops.filter(s => s.id !== x.id)) : addStop(x); };
+  $('#d-to').onclick = () => { dlg.close(); goTo(x); };
   $('#d-photo').onchange = async e => { const ph = await shrinkAll(e.target.files); if (!ph.length) return; if (own) { own.photos.push(...ph); await put(own); } else await put({ id:'u' + uid(), of:x.id, photos:ph }); refreshMine(); openAgain(x); };
   if (own) $('#d-del').onclick = async () => { await drop(own.id); st.cands = st.cands.filter(c => c.id !== own.id); dlg.close(); refreshMine(); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); };
   about(x);
 }
+const goTo = x => { st.must = []; setPlan('go'); setPoint('to', { p:x.p, name:x.name, sub:'' }); if (st.from) build(); else status(t('ePoint'), true); };
 const openAgain = x => { dlg.close(); openPlace(x); };
 async function about(x) {
   const q = /^Q\d+$/.test(x.id) ? x.id : x.wd; if (!/^Q\d+$/.test(q || '')) return;
@@ -2411,7 +2500,9 @@ function onRoute(T, p) {
   if (!nav.mp) nav.mp = p; else if (hav(nav.mp, p) > 12) { nav.mv = bearing(nav.mp, p); nav.mp = p; }
   const n = T.line.length - 1, mv = nav.mv, end = T.cum.findIndex(c => c >= nav.at + 150), a = Math.max(0, along(T, nav.at - 60).i - 1);
   let pr = project(T.line, T.cum, p, a, end < 0 ? n : end, mv); if (pr.d < 45) return pr;
-  pr = project(T.line, T.cum, p, Math.max(0, nav.last - 5), Math.min(n, nav.last + 400), mv); if (pr.d > 80) { const g = project(T.line, T.cum, p, 0, n, mv); if (g.d < pr.d - 40) pr = g; }
+  // Круг кончается там же, где начался: в первой половине пути конец не рассматриваем
+  const far = T.loop && nav.at < T.cum.at(-1) / 2 ? T.cum.findIndex(c => c >= T.cum.at(-1) * .6) : n;
+  pr = project(T.line, T.cum, p, Math.max(0, nav.last - 5), Math.min(far, nav.last + 400), mv); if (pr.d > 80) { const g = project(T.line, T.cum, p, 0, far, mv); if (g.d < pr.d - 40) pr = g; }
   return pr;
 }
 // Проеханная часть линии исчезает за стрелкой
@@ -2549,7 +2640,7 @@ async function parkHere() {
 async function toCar() {
   const c = car, b = $('#c-go'); if (!c) return; b.disabled = true;
   try { const p = await here(); geoMsg(''); st.mode = 'walk';
-    $('#from').value = t('myloc'); $('#to').value = t('carParked'); clearTrip(); st.must = []; st.from = { p, name:t('myloc') }; st.to = { p:c.p, name:t('carParked') }; paint();
+    $('#from').value = t('myloc'); $('#to').value = t('carParked'); setPlan('go'); clearTrip(); st.must = []; st.from = { p, name:t('myloc') }; st.to = { p:c.p, name:t('carParked') }; paint();
     st.direct = st.trip = await road([p, c.p]); render(); showTrip(); startNav(false); }
   catch (e) { geoMsg(e.code === 1 ? geoHelp() : e.code ? t('eGeo') : t('eBusy')); if ($('#c-go')) $('#c-go').disabled = false; }
 }
@@ -2559,15 +2650,28 @@ function paintCar() {
 }
 
 /* ---------- запуск ---------- */
+// Две плашки: обычный навигатор и «Хочу покататься» с красивыми местами
+function setPlan(p) { if (st.plan === p) return; clearTrip(); st.plan = p; clearTrip(); paintForm(); if (ready) calmMap(!!nav); }
+function paintForm() {
+  const ride = st.plan === 'ride', loop = ride && (!st.to || st.loop);
+  document.querySelectorAll('[data-plan]').forEach(b => { b.ariaChecked = b.dataset.plan === st.plan; b.innerHTML = (b.dataset.plan === 'go' ? icon('car') : `<img alt="" src="${artImg(C.set ? 'bow' : 'view')}">`) + t(b.dataset.plan === 'go' ? 'planGo' : 'planRide'); });
+  $('#wantrow').hidden = $('#tworow').hidden = !ride; $('#to').placeholder = t(ride ? 'optional' : 'ph'); $('#build').textContent = t(!ride ? 'buildGo' : loop ? 'buildLoop' : 'build');
+  $('#budgetname').textContent = t(loop ? 'rideTime' : 'extra'); $('#budget').innerHTML = (loop ? [60, 90, 120, 180, 240, 360] : [15, 30, 60, 90, 120, 180, 300]).map(m => `<option value="${m}"${m === (loop ? st.ride : st.budget) ? ' selected' : ''}>${dur(m * 60)}`).join('');
+  $('#vias').hidden = loop; $('#vias').innerHTML = st.must.map(s => `<div class="field"><label>${t('via')}</label><b>${esc(s.name)}</b><button type="button" class="ico" data-unvia="${esc(s.id)}" aria-label="${t('remove')}">${icon('x')}</button></div>`).join('');
+  $('#addvia').hidden = ride || !$('#viarow').hidden; $('#addvia').innerHTML = icon('plus') + t('addvia'); $('#viax').innerHTML = icon('x'); if (ride) $('#viarow').hidden = true;
+}
+$('#plan').onclick = e => { const b = e.target.closest('button'); if (b) { setPlan(b.dataset.plan); autoGo(); } };
+$('#addvia').onclick = () => { $('#viarow').hidden = false; paintForm(); $('#via').focus(); };
+$('#viax').onclick = () => { $('#via').value = ''; $('#via-s').hidden = true; $('#viarow').hidden = true; paintForm(); };
+$('#vias').onclick = e => { const b = e.target.closest('[data-unvia]'); if (!b) return; st.must = st.must.filter(m => m.id !== b.dataset.unvia); clearTrip(); paintForm(); autoGo(); };
 function paint() {
   document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); document.querySelectorAll('input[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
   document.querySelectorAll('[data-title]').forEach(e => { e.title = t(e.dataset.title); e.ariaLabel = e.title; });
   $('#modes').innerHTML = Object.keys(MODES).map(m => `<button type="button" role="radio" data-m="${m}" aria-checked="${m === st.mode}">${icon(m)}${t(m)}</button>`).join('');
   $('#cats').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cats.has(c)}">${t(c)}</button>`).join('');
-  $('#budget').innerHTML = [15, 30, 60, 90, 120, 180, 300].map(m => `<option value="${m}"${m === st.budget ? ' selected' : ''}>${dur(m * 60)}`).join('');
   $('#addplace').innerHTML = icon('plus') + t('mine'); $('#addplace').ariaLabel = t('mine'); $('#whenrow').hidden = st.mode !== 'transit'; $('#calmrow').hidden = !['car','moto','truck'].includes(st.mode);
-  paintCar(); refreshMine(); mapLang(); paintLook();
+  paintForm(); paintCar(); refreshMine(); mapLang(); paintLook();
 }
 const wanted = store.get('lang') || (TG?.initDataUnsafe?.user?.language_code || navigator.language).slice(0, 2).replace(/^(hr|bs)$/, 'sr'); lang = LANGS[wanted] ? wanted : 'en';
 $('#lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang ? ' selected' : ''}>${v}`).join('');
@@ -2595,31 +2699,31 @@ async function locate(auto) {
     const c = [p.coords.longitude, p.coords.latitude];
     if (!dot) { const e = document.createElement('div'); e.className = 'me'; dot = new maplibregl.Marker({ element:e }).setLngLat(c).addTo(map); } else dot.setLngLat(c);
     geoMsg(''); track(); if (busy()) return; status('');
-    const x = { p:c, name:t('myloc'), sub:'' }; setPoint('from', x); if (st.link) { st.link = false; build(true, false); }
+    const x = { p:c, name:t('myloc'), sub:'' }; setPoint('from', x); if (st.link) { st.link = false; build(true, false); } else autoGo();
     nameAt(c).then(n => { if (st.from !== x) return; x.cc = n.cc; if (n.sub) { x.name = `${t('myloc')}, ${n.name}`; inp.value = x.name; if (st.direct) render(); } });
   } catch (e) { if (!busy()) geoMsg(e.code === 1 ? geoHelp() : t('eGeo')); }
   finally { locating = false; inp.placeholder = t('ph'); }
 }
 $('#loc').onclick = () => locate(false);
-$('#swap').onclick = () => { const a = st.from, b = st.to; st.must.reverse(); st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); };
-$('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; clearTrip(); paint(); };
-$('#cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (st.cats.has(c)) { if (st.cats.size > 1) st.cats.delete(c); } else st.cats.add(c); b.ariaPressed = st.cats.has(c); };
-$('#budget').onchange = e => st.budget = +e.target.value; $('#nstops').onchange = e => st.max = +e.target.value; $('#calm').onchange = e => st.calm = e.target.checked;
+$('#swap').onclick = () => { const a = st.from, b = st.to; if (st.loop) return; st.must.reverse(); st.from = b; st.to = a; $('#from').value = b?.name || ''; $('#to').value = a?.name || ''; clearTrip(); paintForm(); autoGo(); };
+$('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; clearTrip(); paint(); autoGo(); };
+$('#cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (st.cats.has(c)) { if (st.cats.size > 1) st.cats.delete(c); } else st.cats.add(c); b.ariaPressed = st.cats.has(c); if (!st.direct) render(); };
+$('#budget').onchange = e => { st[!st.to || st.loop ? 'ride' : 'budget'] = +e.target.value; }; $('#nstops').onchange = e => st.max = +e.target.value; $('#calm').onchange = e => { st.calm = e.target.checked; if (st.plan === 'go') { clearTrip(); autoGo(); } };
 $('#when').onchange = clearTrip;
 $('#form').onsubmit = e => { e.preventDefault(); build(); };
 $('#addplace').onclick = startAdd; $('#navstop').onclick = stopNav; $('#navpark').onclick = async () => { if (await parkHere()) stopNav(); else $('#turn').textContent = $('#geomsg').textContent; };
 $('#panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open) openPlace(byId(b.dataset.open)); else if (b.dataset.add) addStop(byId(b.dataset.add)); else if (b.dataset.rm) setStops(st.stops.filter(s => s.id !== b.dataset.rm));
-  else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); });
+  else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); else if (b.id === 'along') { setPlan('ride'); build(); } else if (b.dataset.to) goTo(byId(b.dataset.to)); });
 try { car = JSON.parse(localStorage.getItem('car')); if (!Array.isArray(car?.p)) car = null; } catch {}
-setupField('from'); setupField('to'); paint();
+setupField('from'); setupField('via'); setupField('to'); paint();
 tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
 // Готовый маршрут по ссылке: #r=широта,долгота,название~широта,долгота,название. Начало там, где человек сейчас; последняя точка конечная
 function fromLink() {
   const h = location.hash.match(/^#r=(.+)/); if (!h) return;
   let L; try { L = decodeURIComponent(h[1]).split('~').map(x => { const [a, b, ...n] = x.split(','); return { p:[+b, +a], name:n.join(',').trim() || `${a}, ${b}`, sub:'' }; }); } catch { return; }
   L = L.filter(x => Math.abs(x.p[0]) <= 180 && Math.abs(x.p[1]) <= 85); if (!L.length) return;
-  setPoint('to', L.pop()); st.must = L.map((x, i) => ({ ...x, id:'must' + i, must:true })); st.link = true;
+  setPlan('go'); setPoint('to', L.pop()); st.must = L.map((x, i) => ({ ...x, id:'must' + i, must:true })); st.link = true; paintForm();
 }
 addEventListener('hashchange', () => { stopNav(); fromLink(); if (st.link) { linkAt = Date.now(); checked = 0; refreshApp(); } if (st.link && st.from) { st.link = false; build(true, false); } else locate(true); });
 fromLink();
@@ -2632,7 +2736,7 @@ let checked = 0, hidAt = 0, linkAt = /^#r=/.test(location.hash) ? Date.now() : 0
 async function refreshApp() {
   if (!/^http/.test(location.protocol) || document.hidden || Date.now() - checked < 60000) return; checked = Date.now();
   // Маршрут, к которому не возвращались три часа, переносим в новую версию ссылкой: те же остановки, начало там, где человек сейчас
-  const old = st.trip && !TG && hidAt && Date.now() - hidAt > 108e5 && st.from?.name.startsWith(t('myloc')), typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  const old = st.trip && !st.loop && !TG && hidAt && Date.now() - hidAt > 108e5 && st.from?.name.startsWith(t('myloc')), typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   const idle = () => !nav && (old || Date.now() - linkAt < 20000 || !st.trip && !st.to) && !st.adding && !typing() && !document.querySelector('dialog[open]');
   try {
     const u = location.pathname, r = await fetch(u, { method:'HEAD', cache:'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m || Date.parse(m) - Date.parse(document.lastModified) < 2000 || store.get('reloaded') === m) return;
