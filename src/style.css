@@ -179,3 +179,17 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 #vias .field{border-top:1px solid var(--line);min-height:50px}#vias b{overflow-wrap:anywhere;padding:8px 0}#vias+.field,#viarow+.field{border-top:1px solid var(--line)}
 #addvia{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--pine);padding:0 6px}.sum.one{grid-template-columns:1fr;margin-top:16px}.sum.one b{font-size:32px}.sum.one span{font-size:17px}
 .field{grid-template-columns:84px 1fr 44px}.field label{font-size:13.5px}
+
+/* ---------- любимые места ---------- */
+#favto,#favto:not([hidden]){align-items:center;gap:8px;min-height:44px;color:var(--pine);font-weight:500;text-align:start}#favto:not([hidden]){display:flex}
+.heart{display:inline-flex;align-items:center;gap:7px}.heart[aria-pressed=true] svg{fill:var(--hot);stroke:var(--hot)}
+.folder{border-top:1px solid var(--line)}.folder:last-of-type{border-bottom:1px solid var(--line);margin-bottom:12px}
+.folder summary,.flist li{display:flex;align-items:center;gap:11px;min-height:52px;cursor:pointer;list-style:none}.folder summary::-webkit-details-marker{display:none}
+.folder summary>svg,.flist svg{color:var(--hot)}.folder summary b,.flist b{flex:1;font-weight:500}.folder summary span,.flist span{color:var(--soft)}
+.folder [data-eye][aria-pressed=false]{color:var(--soft);opacity:.6}
+.folder ul,.flist{list-style:none;margin:0;padding:0}.folder ul{padding-bottom:10px}.flist li{min-height:38px;cursor:default}
+.folder li{display:flex;align-items:center;gap:6px}.go-open{flex:1;min-width:0;min-height:46px;text-align:start;padding:6px 0 6px 33px}.go-open b{display:block;font-weight:400;overflow-wrap:anywhere}.go-open small{display:block;color:var(--soft);font-size:13px}
+.pin.my{width:30px;height:30px;background:var(--bg);border:2px solid var(--hot);color:var(--hot);display:grid;place-items:center;z-index:2}.pin.my svg{width:18px;height:18px}
+.pin.my span{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;width:max-content;max-width:130px;font:600 13px/1.15 "Golos Text",system-ui,sans-serif;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);text-align:center}
+.znear .pin.my span{display:block}.zfar .pin.my{box-shadow:none;width:13px;height:13px;background:var(--hot);border-color:#fff}.zfar .pin.my svg{display:none}
+body.navon .pin.my{display:none}

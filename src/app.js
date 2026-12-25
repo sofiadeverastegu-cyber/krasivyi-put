@@ -193,7 +193,7 @@ function setupField(id) {
   const deep = async () => { const n = ++seq; try { const l = await searchDeep(inp.value); if (n === seq) draw(l); } catch { if (n === seq) { box.hidden = true; status(t('eSearch2'), true); } } };
   inp.addEventListener('input', () => {
     st[id] = null; if (id === 'to') paintForm(); clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
-    const local = searchSerbia(q); if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
+    const local = [...searchMine(q), ...searchSerbia(q)]; if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
     timer = setTimeout(async () => {
       const n = ++seq, [w, p] = await Promise.allSettled([searchWiki(q), searchPhoton(q)]);
       if (n !== seq) return;
@@ -324,7 +324,6 @@ async function pool(jobs, n) {
   await Promise.all(Array.from({ length:n }, async () => { while (i < jobs.length) { const k = i++; try { out[k] = { ok:true, v:await jobs[k]() }; } catch (e) { out[k] = { ok:false, e }; } } }));
   return out;
 }
-const minePlaces = () => st.mine.filter(m => m.p).map(m => ({ id:m.id, p:m.p, name:m.name, cat:m.cat, mine:true, links:30, note:m.note }));
 async function findPlaces() {
   const D = st.direct, m = MODES[st.mode], rad = Math.min(m.rmax, Math.max(m.r * st.budget, st.mode === 'walk' ? .5 : 1.5)) * 1000;
   const [w, o] = await Promise.allSettled([placesWikidata(D.line, D.cum, rad), placesOSM(D.line, D.cum, rad)]);
@@ -588,7 +587,7 @@ function drawPins() {
   setSrc('places', placesGJ());
   pins.forEach(m => m.remove()); pins = [];
   const on = new Set(st.stops.map(s => s.id));
-  for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
+  drawMine(on);
   for (const x of st.stops) { if (x.must) { pin(x.p, 'b', x.name); continue; } const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
   if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
   if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
@@ -601,15 +600,17 @@ const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg
 function openPlace(x) {
   const my = myMedia(x.id), own = st.mine.find(m => m.id === x.id), inTrip = st.stops.some(s => s.id === x.id);
   dlg.innerHTML = `${x.img && !my.length ? `<img class="hero" src="${esc(thumb(x.img, 960))}" alt="">` : ''}${my.length ? `<img class="hero" src="${photoURL(my[0])}" alt="">` : ''}
-<div class="body"><h2>${esc(x.name)}</h2><p class="small">${t(x.cat)}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
+<div class="body"><h2>${esc(x.name)}</h2><p class="small">${esc(kindName(x))}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
 ${my.length ? `<div class="thumbs">${my.map(b => `<img src="${photoURL(b)}" alt="">`).join('')}</div>` : ''}
 ${x.img ? `<p class="small">${x.nearImg ? t('near') + '. ' : ''}<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.img)}" target="_blank" rel="noopener">${t('source')}: Wikimedia Commons</a></p>` : ''}
-<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<button class="${st.direct ? 'quiet' : 'main'}" id="d-to">${t('toHere')}</button><label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label>${own ? `<button class="quiet" id="d-del">${t('del')}</button>` : ''}<button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
+${own ? folderSelect('d-folder', folderOf(own)) : ''}
+<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<button class="${st.direct ? 'quiet' : 'main'}" id="d-to">${t('toHere')}</button><label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label><button class="quiet heart" id="d-fav" aria-pressed="${!!own}">${icon('heart')}${t(own ? 'favoff' : 'favon')}</button><button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
   dlg.showModal(); $('#d-close').onclick = () => dlg.close();
   if ($('#d-add')) $('#d-add').onclick = () => { dlg.close(); inTrip ? setStops(st.stops.filter(s => s.id !== x.id)) : addStop(x); };
   $('#d-to').onclick = () => { dlg.close(); goTo(x); };
   $('#d-photo').onchange = async e => { const ph = await shrinkAll(e.target.files); if (!ph.length) return; if (own) { own.photos.push(...ph); await put(own); } else await put({ id:'u' + uid(), of:x.id, photos:ph }); refreshMine(); openAgain(x); };
-  if (own) $('#d-del').onclick = async () => { await drop(own.id); st.cands = st.cands.filter(c => c.id !== own.id); dlg.close(); refreshMine(); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); };
+  if (own) wireFolder('d-folder', async f => { own.folder = f; await keep(own); openFolders.add(f); refreshMine(); openAgain(x); });
+  $('#d-fav').onclick = async () => { if (!own) { await favOn(x); openAgain(x); return; } await favOff(own); dlg.close(); if (/^[ug]/.test(own.id)) { st.cands = st.cands.filter(c => c.id !== own.id); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); } };
   about(x);
 }
 const goTo = x => { st.must = []; setPlan('go'); setPoint('to', { p:x.p, name:x.name, sub:'' }); if (st.from) build(); else status(t('ePoint'), true); };
@@ -637,20 +638,6 @@ async function shrinkAll(files) {
 }
 function startAdd() { st.adding = true; const h = $('#hint'); h.innerHTML = `${t('tapmap')} <button>${t('cancel')}</button>`; h.hidden = false; h.querySelector('button').onclick = endAdd; map.getCanvas().style.cursor = 'crosshair'; }
 function endAdd() { st.adding = false; $('#hint').hidden = true; map.getCanvas().style.cursor = ''; }
-function editPlace(p) {
-  let ph = [];
-  dlg.innerHTML = `<form class="body" id="pf"><h2>${t('mine')}</h2><label>${t('name')}<input class="name" id="p-name" required maxlength="90"></label><label>${t('want')}<select id="p-cat">${CATS.map(c => `<option value="${c}">${t(c)}`).join('')}</select></label><label>${t('note')}<textarea id="p-note" maxlength="1200"></textarea></label>
-<label class="quiet file">${t('addphoto')}<input type="file" id="p-photo" accept="image/*" multiple></label><div class="thumbs" id="p-th"></div><p class="small">${t('localnote')}</p><div class="row"><button class="main">${t('save')}</button><button type="button" class="quiet" id="p-x">${t('cancel')}</button></div></form>`;
-  dlg.showModal(); $('#p-x').onclick = () => dlg.close();
-  $('#p-photo').onchange = async e => { ph.push(...await shrinkAll(e.target.files)); $('#p-th').innerHTML = ph.map(b => `<img src="${photoURL(b)}" alt="">`).join(''); };
-  $('#pf').onsubmit = async e => { e.preventDefault(); const o = { id:'u' + uid(), p, name:$('#p-name').value.trim(), cat:$('#p-cat').value, note:$('#p-note').value.trim(), photos:ph }; if (!o.name) return; try { await put(o); } catch { st.mine.push(o); } dlg.close(); refreshMine(); };
-}
-function refreshMine() {
-  const own = st.mine.filter(m => m.p), has = st.mine.length;
-  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${own.length ? `<div class="grid">${own.map(m => `<div class="cell"><button class="card" data-open="${esc(m.id)}">${pic(m)}<span class="cap">${esc(m.name)}</span><span class="meta">${t(m.cat)}</span></button></div>`).join('')}</div>` : ''}<p class="small">${t('localnote')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button>${has && !TG ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label></div>`;
-  $('#m-add').onclick = startAdd; if ($('#m-exp')) $('#m-exp').onclick = exportMine; $('#m-imp').onchange = e => importMine(e.target.files[0]);
-  if (st.direct) render(); drawPins();
-}
 const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 async function exportMine() {
   const d = []; for (const m of st.mine) d.push({ ...m, photos:await Promise.all((m.photos || []).map(toData)) });
@@ -660,11 +647,12 @@ async function importMine(f) {
   try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.places)) throw 0;
     for (const m of j.places) { if (typeof m.id !== 'string' || !(m.of || (Array.isArray(m.p) && m.p.length === 2 && m.p.every(Number.isFinite)))) continue; const photos = [];
       for (const s of m.photos || []) if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s)) photos.push(new Blob([Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))], { type:'image/jpeg' }));
-      await put({ id:m.id, of:m.of && String(m.of), p:m.p, name:String(m.name || ''), cat:CATS.includes(m.cat) ? m.cat : 'odd', note:String(m.note || ''), photos }); }
+      await put({ id:m.id, of:m.of && String(m.of), p:m.p, name:String(m.name || ''), cat:CATS.includes(m.cat) ? m.cat : m.folder ? null : 'odd', folder:m.folder ? String(m.folder).slice(0, 40) : null, img:m.img ? String(m.img) : null, note:String(m.note || ''), photos }); }
     refreshMine();
   } catch { status('JSON?', true); }
 }
 
+/*MINE*/
 /* ---------- ведение по маршруту ---------- */
 let nav = null;
 const along = (T, a) => { a = Math.min(Math.max(a, 0), T.cum.at(-1)); const i = Math.max(1, T.cum.findIndex(c => c >= a)), u = (a - T.cum[i-1]) / (T.cum[i] - T.cum[i-1] || 1); return { i, p:[0, 1].map(n => T.line[i-1][n] + u * (T.line[i][n] - T.line[i-1][n])) }; };
@@ -832,6 +820,7 @@ function paintForm() {
   $('#budgetname').textContent = t(loop ? 'rideTime' : 'extra'); $('#budget').innerHTML = (loop ? [60, 90, 120, 180, 240, 360] : [15, 30, 60, 90, 120, 180, 300]).map(m => `<option value="${m}"${m === (loop ? st.ride : st.budget) ? ' selected' : ''}>${dur(m * 60)}`).join('');
   $('#vias').hidden = loop; $('#vias').innerHTML = st.must.map(s => `<div class="field"><label>${t('via')}</label><b>${esc(s.name)}</b><button type="button" class="ico" data-unvia="${esc(s.id)}" aria-label="${t('remove')}">${icon('x')}</button></div>`).join('');
   $('#addvia').hidden = ride || !$('#viarow').hidden; $('#addvia').innerHTML = icon('plus') + t('addvia'); $('#viax').innerHTML = icon('x'); if (ride) $('#viarow').hidden = true;
+  paintFav();
 }
 $('#plan').onclick = e => { const b = e.target.closest('button'); if (b) { setPlan(b.dataset.plan); autoGo(); } };
 $('#addvia').onclick = () => { $('#viarow').hidden = false; paintForm(); $('#via').focus(); };
@@ -890,7 +879,7 @@ $('#panel').addEventListener('click', e => { const b = e.target.closest('button'
   else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); else if (b.id === 'along') { setPlan('ride'); build(); } else if (b.dataset.to) goTo(byId(b.dataset.to)); });
 try { car = JSON.parse(localStorage.getItem('car')); if (!Array.isArray(car?.p)) car = null; } catch {}
 setupField('from'); setupField('via'); setupField('to'); paint();
-tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
+startMine();
 // Готовый маршрут по ссылке: #r=широта,долгота,название~широта,долгота,название. Начало там, где человек сейчас; последняя точка конечная
 function fromLink() {
   const h = location.hash.match(/^#r=(.+)/); if (!h) return;

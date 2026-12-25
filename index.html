@@ -210,6 +210,20 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
 #vias .field{border-top:1px solid var(--line);min-height:50px}#vias b{overflow-wrap:anywhere;padding:8px 0}#vias+.field,#viarow+.field{border-top:1px solid var(--line)}
 #addvia{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--pine);padding:0 6px}.sum.one{grid-template-columns:1fr;margin-top:16px}.sum.one b{font-size:32px}.sum.one span{font-size:17px}
 .field{grid-template-columns:84px 1fr 44px}.field label{font-size:13.5px}
+
+/* ---------- любимые места ---------- */
+#favto,#favto:not([hidden]){align-items:center;gap:8px;min-height:44px;color:var(--pine);font-weight:500;text-align:start}#favto:not([hidden]){display:flex}
+.heart{display:inline-flex;align-items:center;gap:7px}.heart[aria-pressed=true] svg{fill:var(--hot);stroke:var(--hot)}
+.folder{border-top:1px solid var(--line)}.folder:last-of-type{border-bottom:1px solid var(--line);margin-bottom:12px}
+.folder summary,.flist li{display:flex;align-items:center;gap:11px;min-height:52px;cursor:pointer;list-style:none}.folder summary::-webkit-details-marker{display:none}
+.folder summary>svg,.flist svg{color:var(--hot)}.folder summary b,.flist b{flex:1;font-weight:500}.folder summary span,.flist span{color:var(--soft)}
+.folder [data-eye][aria-pressed=false]{color:var(--soft);opacity:.6}
+.folder ul,.flist{list-style:none;margin:0;padding:0}.folder ul{padding-bottom:10px}.flist li{min-height:38px;cursor:default}
+.folder li{display:flex;align-items:center;gap:6px}.go-open{flex:1;min-width:0;min-height:46px;text-align:start;padding:6px 0 6px 33px}.go-open b{display:block;font-weight:400;overflow-wrap:anywhere}.go-open small{display:block;color:var(--soft);font-size:13px}
+.pin.my{width:30px;height:30px;background:var(--bg);border:2px solid var(--hot);color:var(--hot);display:grid;place-items:center;z-index:2}.pin.my svg{width:18px;height:18px}
+.pin.my span{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;width:max-content;max-width:130px;font:600 13px/1.15 "Golos Text",system-ui,sans-serif;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);text-align:center}
+.znear .pin.my span{display:block}.zfar .pin.my{box-shadow:none;width:13px;height:13px;background:var(--hot);border-color:#fff}.zfar .pin.my svg{display:none}
+body.navon .pin.my{display:none}
 </style>
 </head>
 <body>
@@ -226,6 +240,7 @@ dialog::backdrop{background:light-dark(#3a2a20a6,#000b)}
       <div class="field"><label for="to" data-t="to"></label><input id="to" data-ph="ph"><button type="button" id="swap" class="ico" data-title="swap"></button><ul class="sug" id="to-s" hidden></ul></div>
     </div>
     <button type="button" id="addvia"></button>
+    <button type="button" id="favto" hidden></button>
     <p id="geomsg" class="bad" role="alert" hidden></p>
     <div id="modes" role="radiogroup"></div>
     <fieldset id="wantrow"><legend data-t="want"></legend><div id="cats" class="chips"></div></fieldset>
@@ -352,14 +367,14 @@ amap1:['В Amap попадёт только первая остановка: о�
 mine:['Добавить своё место','Add your own place','Dodaj svoje mesto','添加我的地点','Añadir mi lugar','Ajouter mon lieu','Eigenen Ort hinzufügen','Aggiungi il tuo luogo','Adicionar meu lugar','Kendi yerini ekle','أضف مكانك','自分の場所を追加'],
 tapmap:['Нажмите на карту там, где это место','Tap the map where the place is','Dodirnite mapu na tom mestu','请在地图上点击该地点','Toca el lugar en el mapa','Touchez le lieu sur la carte','Tippen Sie den Ort auf der Karte an','Tocca il luogo sulla mappa','Toque no local no mapa','Haritada yere dokunun','انقر على المكان في الخريطة','地図上の場所をタップ'],
 name:['Название','Name','Naziv','名称','Nombre','Nom','Name','Nome','Nome','Ad','الاسم','名前'],
-note:['Чем оно красиво?','What makes it beautiful?','Po čemu je lepo?','美在哪里？','¿Qué lo hace bonito?','Pourquoi est-ce beau ?','Was macht ihn schön?','Cosa lo rende bello?','O que o torna bonito?','Neden güzel?','ما الذي يجعله جميلًا؟','どこが美しい？'],
+note:['Заметка','Note','Beleška','备注','Nota','Note','Notiz','Nota','Nota','Not','ملاحظة','メモ'],
 photos:['Фотографии','Photos','Fotografije','照片','Fotos','Photos','Fotos','Foto','Fotos','Fotoğraflar','صور','写真'],
 addphoto:['Добавить фото','Add photos','Dodaj fotografije','添加照片','Añadir fotos','Ajouter des photos','Fotos hinzufügen','Aggiungi foto','Adicionar fotos','Fotoğraf ekle','أضف صورًا','写真を追加'],
 save:['Сохранить','Save','Sačuvaj','保存','Guardar','Enregistrer','Speichern','Salva','Salvar','Kaydet','حفظ','保存'],
 cancel:['Отмена','Cancel','Otkaži','取消','Cancelar','Annuler','Abbrechen','Annulla','Cancelar','İptal','إلغاء','キャンセル'],
 del:['Удалить место','Delete place','Obriši mesto','删除地点','Eliminar lugar','Supprimer le lieu','Ort löschen','Elimina luogo','Excluir lugar','Yeri sil','حذف المكان','場所を削除'],
 myplaces:['Мои места','My places','Moja mesta','我的地点','Mis lugares','Mes lieux','Meine Orte','I miei luoghi','Meus lugares','Yerlerim','أماكني','マイスポット'],
-localnote:['Пока хранятся только на этом устройстве. Файлом можно поделиться с друзьями.','Kept on this device only for now. Share them with friends as a file.','Za sada se čuvaju samo na ovom uređaju. Možete ih podeliti kao fajl.','目前仅保存在本设备，可导出文件分享给朋友。','Por ahora solo se guardan en este dispositivo. Puedes compartirlos como archivo.','Conservés uniquement sur cet appareil pour l’instant. Partageables par fichier.','Vorerst nur auf diesem Gerät gespeichert. Als Datei teilbar.','Per ora salvati solo su questo dispositivo. Condivisibili come file.','Por enquanto só neste dispositivo. Compartilhe como arquivo.','Şimdilik yalnızca bu cihazda. Dosya olarak paylaşılabilir.','محفوظة على هذا الجهاز فقط حاليًا، ويمكن مشاركتها كملف.','今はこの端末のみに保存。ファイルで共有できます。'],
+localnote:['Хранятся только на этом устройстве, на общей карте их не видно.','Kept on this device only, not shown on the public map.','Čuvaju se samo na ovom uređaju, ne vide se na javnoj mapi.','仅保存在此设备上，不会显示在公共地图中。','Se guardan solo en este dispositivo, no aparecen en el mapa público.','Conservés uniquement sur cet appareil, absents de la carte publique.','Nur auf diesem Gerät gespeichert, nicht auf der öffentlichen Karte.','Salvati solo su questo dispositivo, non compaiono sulla mappa pubblica.','Ficam só neste aparelho e não aparecem no mapa público.','Yalnızca bu cihazda saklanır, genel haritada görünmez.','تُحفظ على هذا الجهاز فقط ولا تظهر على الخريطة العامة.','この端末にのみ保存され、公開地図には表示されません。'],
 exp:['Сохранить в файл','Save to file','Sačuvaj u fajl','导出文件','Guardar en archivo','Exporter','Als Datei sichern','Salva su file','Salvar em arquivo','Dosyaya kaydet','حفظ في ملف','ファイルに保存'],
 imp:['Загрузить из файла','Load from file','Učitaj iz fajla','导入文件','Cargar archivo','Importer','Aus Datei laden','Carica da file','Carregar arquivo','Dosyadan yükle','تحميل من ملف','ファイルから読込'],
 source:['Источник фото','Photo source','Izvor fotografije','图片来源','Fuente de la foto','Source de la photo','Fotoquelle','Fonte della foto','Fonte da foto','Fotoğraf kaynağı','مصدر الصورة','写真の出典'],
@@ -431,6 +446,32 @@ t_ferry:['Паром','Take the ferry','Trajekt','乘渡轮','Toma el ferry','Pr
 in_:['Через','In','Za','前方','En','Dans','In','Tra','Em','Sonra:','بعد','この先'],
 free:['Бесплатные открытые карты. Время в пути без учёта пробок.','Free open maps. Travel times do not include traffic.','Besplatne otvorene mape. Vreme ne uključuje gužve.','免费开放地图，时间未计拥堵。','Mapas abiertos gratuitos. Tiempos sin tráfico.','Cartes libres et gratuites. Durées hors trafic.','Freie Karten. Fahrzeiten ohne Verkehrslage.','Mappe libere e gratuite. Tempi senza traffico.','Mapas livres e gratuitos. Tempos sem trânsito.','Ücretsiz açık haritalar. Süreler trafiği içermez.','خرائط مفتوحة مجانية. الأوقات لا تشمل الازدحام.','無料のオープン地図。所要時間に渋滞は含みません。'],
 stay:['На каждой остановке заложен час','One hour is planned at each stop','Na svakoj stanici je sat vremena','每站预留一小时','Una hora en cada parada','Une heure prévue à chaque étape','Eine Stunde Aufenthalt je Halt','Un’ora per ogni tappa','Uma hora em cada parada','Her durakta bir saat','ساعة في كل محطة','各立ち寄り先で1時間'],
+f_sights:['Красивые места','Beautiful places','Lepa mesta','美景','Lugares bonitos','Beaux lieux','Schöne Orte','Bei posti','Lugares bonitos','Güzel yerler','أماكن جميلة','美しい場所'],
+f_cafe:['Кофе и сладкое','Coffee and sweets','Kafa i slatkiši','咖啡甜点','Café y dulces','Cafés et douceurs','Kaffee und Süßes','Caffè e dolci','Café e doces','Kahve ve tatlı','قهوة وحلويات','カフェ・スイーツ'],
+f_food:['Рестораны и бары','Restaurants and bars','Restorani i barovi','餐厅酒吧','Restaurantes y bares','Restaurants et bars','Restaurants und Bars','Ristoranti e bar','Restaurantes e bares','Restoran ve bar','مطاعم وبارات','レストラン・バー'],
+f_spa:['Спа и красота','Spa and beauty','Spa i lepota','水疗美容','Spa y belleza','Spa et beauté','Spa und Beauty','Spa e bellezza','Spa e beleza','Spa ve güzellik','سبا وتجميل','スパ・美容'],
+f_sport:['Спорт и отдых','Sport and leisure','Sport i rekreacija','运动休闲','Deporte y ocio','Sport et loisirs','Sport und Freizeit','Sport e svago','Esporte e lazer','Spor ve eğlence','رياضة وترفيه','スポーツ・レジャー'],
+f_shop:['Магазины и рынки','Shops and markets','Prodavnice i pijace','商店市场','Tiendas y mercados','Boutiques et marchés','Läden und Märkte','Negozi e mercati','Lojas e mercados','Mağaza ve pazar','متاجر وأسواق','お店・市場'],
+f_health:['Здоровье','Health','Zdravlje','健康','Salud','Santé','Gesundheit','Salute','Saúde','Sağlık','صحة','健康・医療'],
+f_service:['Дела и услуги','Errands and services','Poslovi i usluge','事务服务','Gestiones y servicios','Démarches et services','Erledigungen','Commissioni e servizi','Tarefas e serviços','İşler ve hizmetler','مهام وخدمات','用事・サービス'],
+f_hotel:['Отели','Hotels','Hoteli','酒店','Hoteles','Hôtels','Hotels','Hotel','Hotéis','Oteller','فنادق','ホテル'],
+f_addr:['Адреса','Addresses','Adrese','地址','Direcciones','Adresses','Adressen','Indirizzi','Endereços','Adresler','عناوين','住所'],
+f_other:['Разное','Other','Razno','其他','Otros','Divers','Sonstiges','Altro','Outros','Diğer','متفرقات','その他'],
+folder:['Папка','Folder','Fascikla','文件夹','Carpeta','Dossier','Ordner','Cartella','Pasta','Klasör','مجلد','フォルダ'],
+newfolder:['Новая папка','New folder','Nova fascikla','新建文件夹','Carpeta nueva','Nouveau dossier','Neuer Ordner','Nuova cartella','Nova pasta','Yeni klasör','مجلد جديد','新しいフォルダ'],
+favon:['В любимые','Add to favourites','U omiljena','收藏','A favoritos','Ajouter aux favoris','Zu Favoriten','Tra i preferiti','Favoritar','Favorilere ekle','أضف إلى المفضلة','お気に入りに追加'],
+favoff:['Убрать из любимых','Remove from favourites','Ukloni iz omiljenih','取消收藏','Quitar de favoritos','Retirer des favoris','Aus Favoriten entfernen','Togli dai preferiti','Remover dos favoritos','Favorilerden çıkar','إزالة من المفضلة','お気に入りから外す'],
+favto:['Сохранить это место в любимые','Save this place to favourites','Sačuvaj ovo mesto u omiljena','收藏此地点','Guardar este lugar en favoritos','Enregistrer ce lieu dans les favoris','Diesen Ort als Favorit speichern','Salva questo posto tra i preferiti','Salvar este lugar nos favoritos','Bu yeri favorilere kaydet','احفظ هذا المكان في المفضلة','この場所をお気に入りに保存'],
+favhint:['Нажмите сердечко в карточке места или добавьте своё. Места хранятся только на этом устройстве.','Tap the heart on a place card or add your own. Places are kept on this device only.','Dodirnite srce na kartici mesta ili dodajte svoje. Mesta se čuvaju samo na ovom uređaju.','点按地点卡片上的爱心，或添加自己的地点。仅保存在此设备上。','Toca el corazón en la ficha de un lugar o añade el tuyo. Se guardan solo en este dispositivo.','Touchez le cœur sur la fiche d’un lieu ou ajoutez le vôtre. Les lieux restent sur cet appareil.','Tippen Sie auf das Herz einer Ortskarte oder fügen Sie eigene Orte hinzu. Gespeichert nur auf diesem Gerät.','Tocca il cuore nella scheda di un luogo o aggiungi il tuo. Restano solo su questo dispositivo.','Toque no coração na ficha do lugar ou adicione o seu. Ficam só neste aparelho.','Yer kartındaki kalbe dokunun ya da kendi yerinizi ekleyin. Yalnızca bu cihazda saklanır.','اضغط القلب في بطاقة المكان أو أضف مكانك. تُحفظ الأماكن على هذا الجهاز فقط.','場所カードのハートを押すか、自分の場所を追加してください。この端末にのみ保存されます。'],
+onmap:['Показывать на карте','Show on the map','Prikaži na mapi','在地图上显示','Mostrar en el mapa','Afficher sur la carte','Auf der Karte zeigen','Mostra sulla mappa','Mostrar no mapa','Haritada göster','إظهار على الخريطة','地図に表示'],
+moveplaces:['Перенести на другое устройство','Move to another device','Prenesi na drugi uređaj','转移到其他设备','Pasar a otro dispositivo','Transférer vers un autre appareil','Auf anderes Gerät übertragen','Trasferisci su un altro dispositivo','Passar para outro aparelho','Başka cihaza aktar','نقل إلى جهاز آخر','別の端末に移す'],
+linknote:['Ваши места записаны внутри ссылки. Их увидит каждый, кому вы её пришлёте.','Your places are written inside the link. Anyone you send it to will see them.','Vaša mesta su zapisana u samom linku. Videće ih svako kome ga pošaljete.','地点信息包含在链接中，收到链接的人都能看到。','Tus lugares van dentro del enlace. Los verá quien lo reciba.','Vos lieux sont inscrits dans le lien. Toute personne qui le reçoit les verra.','Ihre Orte stehen im Link selbst. Jeder, der ihn erhält, sieht sie.','I tuoi luoghi sono scritti nel link. Li vedrà chiunque lo riceva.','Seus lugares estão dentro do link. Quem o receber poderá vê-los.','Yerleriniz bağlantının içindedir. Bağlantıyı alan herkes görür.','أماكنك مكتوبة داخل الرابط، وسيراها كل من ترسله إليه.','場所はリンクの中に含まれます。受け取った人は誰でも見られます。'],
+copylink:['Скопировать ссылку','Copy link','Kopiraj link','复制链接','Copiar enlace','Copier le lien','Link kopieren','Copia link','Copiar link','Bağlantıyı kopyala','نسخ الرابط','リンクをコピー'],
+copied:['Скопировано','Copied','Kopirano','已复制','Copiado','Copié','Kopiert','Copiato','Copiado','Kopyalandı','تم النسخ','コピーしました'],
+pastelink:['Вставьте ссылку с местами','Paste a link with places','Nalepite link sa mestima','粘贴地点链接','Pega un enlace con lugares','Collez un lien contenant des lieux','Link mit Orten einfügen','Incolla un link con i luoghi','Cole um link com lugares','Yer bağlantısını yapıştırın','الصق رابط الأماكن','場所のリンクを貼り付け'],
+badlink:['В этой ссылке не нашлось мест. Скопируйте её целиком.','No places found in this link. Copy the whole link.','U ovom linku nema mesta. Kopirajte ceo link.','链接中没有地点，请复制完整链接。','No hay lugares en este enlace. Cópialo entero.','Aucun lieu dans ce lien. Copiez-le en entier.','In diesem Link sind keine Orte. Bitte vollständig kopieren.','Nessun luogo in questo link. Copialo per intero.','Nenhum lugar neste link. Copie-o inteiro.','Bu bağlantıda yer yok. Tamamını kopyalayın.','لا توجد أماكن في هذا الرابط. انسخه كاملًا.','このリンクに場所がありません。全体をコピーしてください。'],
+inlink:['Мест в ссылке','Places in the link','Mesta u linku','链接中的地点','Lugares en el enlace','Lieux dans le lien','Orte im Link','Luoghi nel link','Lugares no link','Bağlantıdaki yerler','الأماكن في الرابط','リンク内の場所'],
+addmine:['Добавить в мои места','Add to my places','Dodaj u moja mesta','添加到我的地点','Añadir a mis lugares','Ajouter à mes lieux','Zu meinen Orten','Aggiungi ai miei luoghi','Adicionar aos meus lugares','Yerlerime ekle','أضف إلى أماكني','マイスポットに追加'],
 };
 let lang = 'ru';
 const t = k => (STR[k] || [k])[Object.keys(LANGS).indexOf(lang)] ?? STR[k][1];
@@ -2020,7 +2061,7 @@ function setupField(id) {
   const deep = async () => { const n = ++seq; try { const l = await searchDeep(inp.value); if (n === seq) draw(l); } catch { if (n === seq) { box.hidden = true; status(t('eSearch2'), true); } } };
   inp.addEventListener('input', () => {
     st[id] = null; if (id === 'to') paintForm(); clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; box.hidden = true; return; }
-    const local = searchSerbia(q); if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
+    const local = [...searchMine(q), ...searchSerbia(q)]; if (local.length) { seq++; draw(local, true); if (norm(local[0].name) === norm(q)) return; }
     timer = setTimeout(async () => {
       const n = ++seq, [w, p] = await Promise.allSettled([searchWiki(q), searchPhoton(q)]);
       if (n !== seq) return;
@@ -2151,7 +2192,6 @@ async function pool(jobs, n) {
   await Promise.all(Array.from({ length:n }, async () => { while (i < jobs.length) { const k = i++; try { out[k] = { ok:true, v:await jobs[k]() }; } catch (e) { out[k] = { ok:false, e }; } } }));
   return out;
 }
-const minePlaces = () => st.mine.filter(m => m.p).map(m => ({ id:m.id, p:m.p, name:m.name, cat:m.cat, mine:true, links:30, note:m.note }));
 async function findPlaces() {
   const D = st.direct, m = MODES[st.mode], rad = Math.min(m.rmax, Math.max(m.r * st.budget, st.mode === 'walk' ? .5 : 1.5)) * 1000;
   const [w, o] = await Promise.allSettled([placesWikidata(D.line, D.cum, rad), placesOSM(D.line, D.cum, rad)]);
@@ -2415,7 +2455,7 @@ function drawPins() {
   setSrc('places', placesGJ());
   pins.forEach(m => m.remove()); pins = [];
   const on = new Set(st.stops.map(s => s.id));
-  for (const x of minePlaces()) if (!on.has(x.id)) pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x));
+  drawMine(on);
   for (const x of st.stops) { if (x.must) { pin(x.p, 'b', x.name); continue; } const my = myMedia(x.id)[0]; pin(x.p, 'on', x.name, () => openPlace(x), my ? photoURL(my) : x.img ? thumb(x.img, 250) : null); }
   if (car) { pin(car.p, 'car', t('carParked')); pins.at(-1).getElement().textContent = 'P'; }
   if (st.from) pin(st.from.p, 'a', st.from.name); if (st.to) pin(st.to.p, 'b', st.to.name);
@@ -2428,15 +2468,17 @@ const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg
 function openPlace(x) {
   const my = myMedia(x.id), own = st.mine.find(m => m.id === x.id), inTrip = st.stops.some(s => s.id === x.id);
   dlg.innerHTML = `${x.img && !my.length ? `<img class="hero" src="${esc(thumb(x.img, 960))}" alt="">` : ''}${my.length ? `<img class="hero" src="${photoURL(my[0])}" alt="">` : ''}
-<div class="body"><h2>${esc(x.name)}</h2><p class="small">${t(x.cat)}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
+<div class="body"><h2>${esc(x.name)}</h2><p class="small">${esc(kindName(x))}${x.detour != null ? `, ${x.exact ? '' : '≈'}${plus(x)}` : ''}</p><p id="about">${esc(own?.note || '')}</p>
 ${my.length ? `<div class="thumbs">${my.map(b => `<img src="${photoURL(b)}" alt="">`).join('')}</div>` : ''}
 ${x.img ? `<p class="small">${x.nearImg ? t('near') + '. ' : ''}<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.img)}" target="_blank" rel="noopener">${t('source')}: Wikimedia Commons</a></p>` : ''}
-<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<button class="${st.direct ? 'quiet' : 'main'}" id="d-to">${t('toHere')}</button><label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label>${own ? `<button class="quiet" id="d-del">${t('del')}</button>` : ''}<button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
+${own ? folderSelect('d-folder', folderOf(own)) : ''}
+<div class="row">${st.direct ? `<button class="main" id="d-add">${inTrip ? t('remove') : t('add')}</button>` : ''}<button class="${st.direct ? 'quiet' : 'main'}" id="d-to">${t('toHere')}</button><label class="quiet file">${t('addphoto')}<input type="file" id="d-photo" accept="image/*" multiple></label><button class="quiet heart" id="d-fav" aria-pressed="${!!own}">${icon('heart')}${t(own ? 'favoff' : 'favon')}</button><button class="quiet" id="d-close">${t('cancel')}</button></div></div>`;
   dlg.showModal(); $('#d-close').onclick = () => dlg.close();
   if ($('#d-add')) $('#d-add').onclick = () => { dlg.close(); inTrip ? setStops(st.stops.filter(s => s.id !== x.id)) : addStop(x); };
   $('#d-to').onclick = () => { dlg.close(); goTo(x); };
   $('#d-photo').onchange = async e => { const ph = await shrinkAll(e.target.files); if (!ph.length) return; if (own) { own.photos.push(...ph); await put(own); } else await put({ id:'u' + uid(), of:x.id, photos:ph }); refreshMine(); openAgain(x); };
-  if (own) $('#d-del').onclick = async () => { await drop(own.id); st.cands = st.cands.filter(c => c.id !== own.id); dlg.close(); refreshMine(); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); };
+  if (own) wireFolder('d-folder', async f => { own.folder = f; await keep(own); openFolders.add(f); refreshMine(); openAgain(x); });
+  $('#d-fav').onclick = async () => { if (!own) { await favOn(x); openAgain(x); return; } await favOff(own); dlg.close(); if (/^[ug]/.test(own.id)) { st.cands = st.cands.filter(c => c.id !== own.id); if (inTrip) setStops(st.stops.filter(s => s.id !== own.id)); } };
   about(x);
 }
 const goTo = x => { st.must = []; setPlan('go'); setPoint('to', { p:x.p, name:x.name, sub:'' }); if (st.from) build(); else status(t('ePoint'), true); };
@@ -2464,20 +2506,6 @@ async function shrinkAll(files) {
 }
 function startAdd() { st.adding = true; const h = $('#hint'); h.innerHTML = `${t('tapmap')} <button>${t('cancel')}</button>`; h.hidden = false; h.querySelector('button').onclick = endAdd; map.getCanvas().style.cursor = 'crosshair'; }
 function endAdd() { st.adding = false; $('#hint').hidden = true; map.getCanvas().style.cursor = ''; }
-function editPlace(p) {
-  let ph = [];
-  dlg.innerHTML = `<form class="body" id="pf"><h2>${t('mine')}</h2><label>${t('name')}<input class="name" id="p-name" required maxlength="90"></label><label>${t('want')}<select id="p-cat">${CATS.map(c => `<option value="${c}">${t(c)}`).join('')}</select></label><label>${t('note')}<textarea id="p-note" maxlength="1200"></textarea></label>
-<label class="quiet file">${t('addphoto')}<input type="file" id="p-photo" accept="image/*" multiple></label><div class="thumbs" id="p-th"></div><p class="small">${t('localnote')}</p><div class="row"><button class="main">${t('save')}</button><button type="button" class="quiet" id="p-x">${t('cancel')}</button></div></form>`;
-  dlg.showModal(); $('#p-x').onclick = () => dlg.close();
-  $('#p-photo').onchange = async e => { ph.push(...await shrinkAll(e.target.files)); $('#p-th').innerHTML = ph.map(b => `<img src="${photoURL(b)}" alt="">`).join(''); };
-  $('#pf').onsubmit = async e => { e.preventDefault(); const o = { id:'u' + uid(), p, name:$('#p-name').value.trim(), cat:$('#p-cat').value, note:$('#p-note').value.trim(), photos:ph }; if (!o.name) return; try { await put(o); } catch { st.mine.push(o); } dlg.close(); refreshMine(); };
-}
-function refreshMine() {
-  const own = st.mine.filter(m => m.p), has = st.mine.length;
-  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${own.length ? `<div class="grid">${own.map(m => `<div class="cell"><button class="card" data-open="${esc(m.id)}">${pic(m)}<span class="cap">${esc(m.name)}</span><span class="meta">${t(m.cat)}</span></button></div>`).join('')}</div>` : ''}<p class="small">${t('localnote')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button>${has && !TG ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label></div>`;
-  $('#m-add').onclick = startAdd; if ($('#m-exp')) $('#m-exp').onclick = exportMine; $('#m-imp').onchange = e => importMine(e.target.files[0]);
-  if (st.direct) render(); drawPins();
-}
 const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 async function exportMine() {
   const d = []; for (const m of st.mine) d.push({ ...m, photos:await Promise.all((m.photos || []).map(toData)) });
@@ -2487,9 +2515,128 @@ async function importMine(f) {
   try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.places)) throw 0;
     for (const m of j.places) { if (typeof m.id !== 'string' || !(m.of || (Array.isArray(m.p) && m.p.length === 2 && m.p.every(Number.isFinite)))) continue; const photos = [];
       for (const s of m.photos || []) if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s)) photos.push(new Blob([Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))], { type:'image/jpeg' }));
-      await put({ id:m.id, of:m.of && String(m.of), p:m.p, name:String(m.name || ''), cat:CATS.includes(m.cat) ? m.cat : 'odd', note:String(m.note || ''), photos }); }
+      await put({ id:m.id, of:m.of && String(m.of), p:m.p, name:String(m.name || ''), cat:CATS.includes(m.cat) ? m.cat : m.folder ? null : 'odd', folder:m.folder ? String(m.folder).slice(0, 40) : null, img:m.img ? String(m.img) : null, note:String(m.note || ''), photos }); }
     refreshMine();
   } catch { status('JSON?', true); }
+}
+
+/* ---------- любимые места: папки, отметки на карте, перенос ссылкой ----------
+   Места хранит только браузер человека. Ссылка #m=… несёт их внутри себя после «#», серверу эта часть не передаётся. */
+const FOLDERS = ['sights','cafe','food','spa','sport','shop','health','service','hotel','addr','other'];
+Object.assign(I, {
+  f_sights:I.odd, f_other:'<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0112 6.500 4.500 4.500 0 0121 8.500C21 11.500 19 15 12 20z"/>',
+  f_cafe:'<path d="M4 9h12v6a4 4 0 01-4 4H8a4 4 0 01-4-4zM16 10h2a2.500 2.500 0 010 5h-2M8 3v3M12 3v3"/>',
+  f_food:'<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 1.500-3.500 6-3 10h3"/>',
+  f_spa:'<path d="M12 20c-5 0-8-3-9-8 4 0 7 2 9 5 2-3 5-5 9-5-1 5-4 8-9 8zM12 17c-3-4-3-9 0-13 3 4 3 9 0 13z"/>',
+  f_sport:'<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
+  f_shop:'<path d="M5 8h14l1 13H4zM8.500 10V7a3.500 3.500 0 017 0v3"/>',
+  f_health:'<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',
+  f_service:'<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/>',
+  f_hotel:'<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="12" r="2"/>',
+  f_addr:'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
+  eye:'<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
+  noeye:'<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 20L20 4"/>',
+});
+I.heart = I.f_other;
+const folderOf = m => m.folder || (CATS.includes(m.cat) ? 'sights' : 'other');
+const folderName = f => FOLDERS.includes(f) ? t('f_' + f) : f;
+const folderIcon = f => icon(FOLDERS.includes(f) ? 'f_' + f : 'heart');
+const kindName = x => CATS.includes(x.cat) ? t(x.cat) : folderName(folderOf(x));
+const ownPlaces = () => st.mine.filter(m => m.p);
+// Свои папки идут после готовых, пустые не показываем
+const usedFolders = () => { const u = [...new Set(ownPlaces().map(folderOf))]; return [...FOLDERS.filter(f => u.includes(f)), ...u.filter(f => !FOLDERS.includes(f)).sort()]; };
+// Вид места (cat) есть только у красивых: аптеку или адрес в поездку «покататься» не предлагаем
+const minePlaces = () => ownPlaces().map(m => ({ id:m.id, p:m.p, name:m.name, cat:m.cat, folder:folderOf(m), img:m.img, mine:true, links:30, note:m.note }));
+let hiddenFolders = new Set(); try { hiddenFolders = new Set(JSON.parse(localStorage.getItem('hidfold')) || []); } catch {}
+const openFolders = new Set();
+let mineLoaded = Promise.resolve();
+
+function searchMine(q) {
+  const n = norm(q); if (!n) return [];
+  return ownPlaces().filter(m => (' ' + norm(m.name)).includes(' ' + n)).slice(0, 4).map(m => ({ p:m.p, name:m.name, sub:`${t('myplaces')}, ${folderName(folderOf(m))}` }));
+}
+const folderSelect = (id, cur) => `<label>${t('folder')}<select id="${id}">${[...FOLDERS, ...usedFolders().filter(f => !FOLDERS.includes(f)), ...(cur && !FOLDERS.includes(cur) && !usedFolders().includes(cur) ? [cur] : [])].map(f => `<option value="${esc(f)}"${f === cur ? ' selected' : ''}>${esc(folderName(f))}`).join('')}<option value="+new">${t('newfolder')}…</select></label><label id="${id}-new" hidden>${t('newfolder')}<input class="name" maxlength="40"></label>`;
+// done(папка) вызывается, когда выбор закончен; для новой папки после ввода названия
+function wireFolder(id, done) {
+  const s = $('#' + id), box = $(`#${id}-new`), inp = box.querySelector('input');
+  s.onchange = () => { box.hidden = s.value !== '+new'; if (box.hidden) done?.(s.value); else inp.focus(); };
+  inp.onchange = () => { const v = inp.value.trim(); if (v) done?.(v); };
+  return () => s.value === '+new' ? inp.value.trim() || 'other' : s.value;
+}
+
+function editPlace(p, name = '') {
+  let ph = []; const first = name ? 'addr' : 'sights';
+  dlg.innerHTML = `<form class="body" id="pf"><h2>${t('mine')}</h2><label>${t('name')}<input class="name" id="p-name" required maxlength="90" value="${esc(name)}"></label>${folderSelect('p-folder', first)}<label id="p-catrow">${t('want')}<select id="p-cat">${CATS.map(c => `<option value="${c}">${t(c)}`).join('')}</select></label><label>${t('note')}<textarea id="p-note" maxlength="1200"></textarea></label>
+<label class="quiet file">${t('addphoto')}<input type="file" id="p-photo" accept="image/*" multiple></label><div class="thumbs" id="p-th"></div><p class="small">${t('localnote')}</p><div class="row"><button class="main">${t('save')}</button><button type="button" class="quiet" id="p-x">${t('cancel')}</button></div></form>`;
+  const folder = wireFolder('p-folder'), cats = () => $('#p-catrow').hidden = $('#p-folder').value !== 'sights'; $('#p-folder').addEventListener('change', cats); cats();
+  dlg.showModal(); $('#p-x').onclick = () => dlg.close();
+  $('#p-photo').onchange = async e => { ph.push(...await shrinkAll(e.target.files)); $('#p-th').innerHTML = ph.map(b => `<img src="${photoURL(b)}" alt="">`).join(''); };
+  $('#pf').onsubmit = async e => { e.preventDefault(); const f = folder(), o = { id:'u' + uid(), p, name:$('#p-name').value.trim(), folder:f, cat:f === 'sights' ? $('#p-cat').value : null, note:$('#p-note').value.trim(), photos:ph }; if (!o.name) return; await keep(o); dlg.close(); openFolders.add(f); refreshMine(); };
+}
+async function keep(o) { try { await put(o); navigator.storage?.persist?.().catch(() => {}); } catch { if (!st.mine.some(m => m.id === o.id)) st.mine.push(o); } }
+async function favOn(x) { await keep({ id:x.id, p:x.p, name:x.name, cat:CATS.includes(x.cat) ? x.cat : null, folder:'sights', img:x.img && !x.nearImg ? x.img : null, note:'', photos:[] }); openFolders.add('sights'); refreshMine(); }
+// Фотографии места, которое есть на общей карте, остаются и после снятия отметки
+async function favOff(own) { const ph = own.photos || []; await drop(own.id); if (ph.length && !/^[ug]/.test(own.id)) await put({ id:'u' + uid(), of:own.id, photos:ph }); refreshMine(); }
+
+function refreshMine() {
+  const own = ownPlaces(), row = m => `<li><button class="go-open" data-open="${esc(m.id)}"><b>${esc(m.name)}</b>${m.note ? `<small>${esc(m.note)}</small>` : ''}</button><button class="ico" data-to="${esc(m.id)}" title="${t('toHere')}" aria-label="${t('toHere')}: ${esc(m.name)}">${icon('car')}</button></li>`;
+  $('#mine').innerHTML = `<h2>${t('myplaces')}</h2>${usedFolders().map(f => { const L = own.filter(m => folderOf(m) === f), off = hiddenFolders.has(f);
+    return `<details class="folder" data-f="${esc(f)}"${openFolders.has(f) ? ' open' : ''}><summary>${folderIcon(f)}<b>${esc(folderName(f))}</b><span>${L.length}</span><button type="button" class="ico" data-eye="${esc(f)}" aria-pressed="${!off}" title="${t('onmap')}" aria-label="${t('onmap')}: ${esc(folderName(f))}">${icon(off ? 'noeye' : 'eye')}</button></summary><ul>${L.map(row).join('')}</ul></details>`; }).join('')}
+<p class="small">${t(own.length ? 'localnote' : 'favhint')}</p><div class="row"><button class="quiet" id="m-add">${t('mine')}</button><button class="quiet" id="m-move">${t('moveplaces')}</button></div>`;
+  $('#m-add').onclick = startAdd; $('#m-move').onclick = moveDialog;
+  $('#mine').querySelectorAll('details').forEach(d => d.ontoggle = () => openFolders[d.open ? 'add' : 'delete'](d.dataset.f));
+  $('#mine').querySelectorAll('[data-eye]').forEach(b => b.onclick = e => { e.preventDefault(); const f = b.dataset.eye; hiddenFolders.has(f) ? hiddenFolders.delete(f) : hiddenFolders.add(f); store.set('hidfold', JSON.stringify([...hiddenFolders])); refreshMine(); });
+  if (st.direct) render(); drawPins(); paintFav();
+}
+// Кнопка под адресами: сохранить место, куда едем
+function paintFav() {
+  const x = st.to, b = $('#favto'), can = x && !st.loop && !ownPlaces().some(m => hav(m.p, x.p) < 30); b.hidden = !can;
+  if (can) { b.innerHTML = icon('heart') + t('favto'); b.onclick = () => editPlace(x.p, x.name); }
+}
+function drawMine(on) {
+  pinSize(); // при готовом маршруте отметки становятся точками и не закрывают дорогу
+  for (const x of minePlaces()) { if (on.has(x.id) || hiddenFolders.has(x.folder)) continue;
+    pin(x.p, 'my', x.name, () => openPlace(st.cands.find(c => c.id === x.id) || x)); pins.at(-1).getElement().innerHTML = `${folderIcon(x.folder)}<span>${esc(x.name)}</span>`; }
+}
+const pinSize = () => { const z = map.getZoom(), c = $('#map').classList; c.toggle('zfar', z < 11.5 || !!st.trip); c.toggle('znear', z >= 15 && !st.trip); };
+
+/* ссылка с местами */
+const b64 = u => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const through = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+const placeId = p => `g${p[1].toFixed(5)}_${p[0].toFixed(5)}`;
+async function packMine() {
+  const u = new TextEncoder().encode(JSON.stringify(ownPlaces().map(m => [m.name, +m.p[1].toFixed(6), +m.p[0].toFixed(6), folderOf(m), m.cat || 0, m.note || 0, m.id === placeId(m.p) ? 0 : m.id, m.img || 0])));
+  return window.CompressionStream ? 'z' + b64(await through(u, new CompressionStream('deflate-raw'))) : 'j' + b64(u);
+}
+async function unpackMine(s) {
+  if (s.length > 200000) throw 0; let u = unb64(s.slice(1)); if (s[0] === 'z') u = await through(u, new DecompressionStream('deflate-raw'));
+  const txt = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', L = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(L)) throw 0;
+  return L.slice(0, 2000).map(([name, la, lo, f, c, note, id, img]) => { const p = [lo, la]; if (!Number.isFinite(lo) || !Number.isFinite(la) || Math.abs(la) > 85 || Math.abs(lo) > 180 || !txt(name, 90)) return;
+    return { id:/^[\w.-]{2,60}$/.test(id) ? id : placeId(p), p, name:txt(name, 90), folder:txt(f, 40) || 'other', cat:CATS.includes(c) ? c : null, note:txt(note, 1200), img:txt(img, 240) || null, photos:[] }; }).filter(Boolean);
+}
+async function offerMine(code) {
+  let L; try { L = await unpackMine(code); await mineLoaded; } catch { L = []; }
+  if (dlg.open) dlg.close();
+  if (!L.length) { dlg.innerHTML = `<div class="body"><h2>${t('myplaces')}</h2><p>${t('badlink')}</p><div class="row"><button class="quiet" id="i-x">${t('cancel')}</button></div></div>`; dlg.showModal(); $('#i-x').onclick = () => dlg.close(); return; }
+  const n = {}; L.forEach(m => n[m.folder] = (n[m.folder] || 0) + 1);
+  dlg.innerHTML = `<div class="body"><h2>${t('myplaces')}</h2><p>${t('inlink')}: <b>${L.length}</b></p><ul class="flist">${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([f, k]) => `<li>${folderIcon(f)}<b>${esc(folderName(f))}</b><span>${k}</span></li>`).join('')}</ul><p class="small">${t('localnote')}</p><div class="row"><button class="main" id="i-ok">${t('addmine')}</button><button class="quiet" id="i-x">${t('cancel')}</button></div></div>`;
+  dlg.showModal(); $('#i-x').onclick = () => dlg.close();
+  $('#i-ok').onclick = async () => { $('#i-ok').disabled = true; for (const m of L) if (!st.mine.some(x => x.id === m.id)) await keep(m); dlg.close(); refreshMine(); $('#mine').scrollIntoView({ block:'start' }); };
+}
+async function moveDialog() {
+  const has = ownPlaces().length, url = has ? location.href.split(/[?#]/)[0] + '#m=' + await packMine() : '';
+  dlg.innerHTML = `<div class="body"><h2>${t('moveplaces')}</h2>${has ? `<p class="small">${t('linknote')}</p><button class="main" id="v-copy">${t('copylink')}</button>` : ''}<label>${t('pastelink')}<input class="name" id="v-in" autocomplete="off"></label><p id="v-bad" class="bad" hidden>${t('badlink')}</p><div class="row">${has && !TG ? `<button class="quiet" id="m-exp">${t('exp')}</button>` : ''}<label class="quiet file">${t('imp')}<input type="file" id="m-imp" accept=".json,application/json"></label><button class="quiet" id="v-x">${t('cancel')}</button></div></div>`;
+  dlg.showModal(); $('#v-x').onclick = () => dlg.close();
+  if (has) $('#v-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#v-copy').textContent = t('copied'); } catch { const i = $('#v-in'); i.value = url; i.select(); } };
+  $('#v-in').oninput = e => { const v = e.target.value.trim(), m = v.match(/#m=([\w-]+)/); $('#v-bad').hidden = !v || !!m; if (m && v !== url) offerMine(m[1]); };
+  if ($('#m-exp')) $('#m-exp').onclick = exportMine; $('#m-imp').onchange = async e => { await importMine(e.target.files[0]); dlg.close(); };
+}
+// Личные места сразу убираем из адресной строки, чтобы они не ушли вместе со скопированным адресом
+function mineLink() { const h = location.hash.match(/^#m=([\w-]+)/); if (!h) return; history.replaceState(null, '', location.pathname + location.search); offerMine(h[1]); }
+function startMine() {
+  mineLoaded = tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
+  map.on('zoom', pinSize); pinSize(); mineLink(); addEventListener('hashchange', mineLink);
 }
 
 /* ---------- ведение по маршруту ---------- */
@@ -2659,6 +2806,7 @@ function paintForm() {
   $('#budgetname').textContent = t(loop ? 'rideTime' : 'extra'); $('#budget').innerHTML = (loop ? [60, 90, 120, 180, 240, 360] : [15, 30, 60, 90, 120, 180, 300]).map(m => `<option value="${m}"${m === (loop ? st.ride : st.budget) ? ' selected' : ''}>${dur(m * 60)}`).join('');
   $('#vias').hidden = loop; $('#vias').innerHTML = st.must.map(s => `<div class="field"><label>${t('via')}</label><b>${esc(s.name)}</b><button type="button" class="ico" data-unvia="${esc(s.id)}" aria-label="${t('remove')}">${icon('x')}</button></div>`).join('');
   $('#addvia').hidden = ride || !$('#viarow').hidden; $('#addvia').innerHTML = icon('plus') + t('addvia'); $('#viax').innerHTML = icon('x'); if (ride) $('#viarow').hidden = true;
+  paintFav();
 }
 $('#plan').onclick = e => { const b = e.target.closest('button'); if (b) { setPlan(b.dataset.plan); autoGo(); } };
 $('#addvia').onclick = () => { $('#viarow').hidden = false; paintForm(); $('#via').focus(); };
@@ -2717,7 +2865,7 @@ $('#panel').addEventListener('click', e => { const b = e.target.closest('button'
   else if (b.id === 'go') startNav(false); else if (b.id === 'demo') startNav(true); else if (b.id === 'other') build(false); else if (b.id === 'along') { setPlan('ride'); build(); } else if (b.dataset.to) goTo(byId(b.dataset.to)); });
 try { car = JSON.parse(localStorage.getItem('car')); if (!Array.isArray(car?.p)) car = null; } catch {}
 setupField('from'); setupField('via'); setupField('to'); paint();
-tx('readonly', s => s.getAll()).then(a => { st.mine = a || []; refreshMine(); }).catch(() => {});
+startMine();
 // Готовый маршрут по ссылке: #r=широта,долгота,название~широта,долгота,название. Начало там, где человек сейчас; последняя точка конечная
 function fromLink() {
   const h = location.hash.match(/^#r=(.+)/); if (!h) return;
