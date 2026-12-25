@@ -2612,17 +2612,19 @@ async function packMine() {
 async function unpackMine(s) {
   if (s.length > 200000) throw 0; let u = unb64(s.slice(1)); if (s[0] === 'z') u = await through(u, new DecompressionStream('deflate-raw'));
   const txt = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', L = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(L)) throw 0;
-  return L.slice(0, 2000).map(([name, la, lo, f, c, note, id, img]) => { const p = [lo, la]; if (!Number.isFinite(lo) || !Number.isFinite(la) || Math.abs(la) > 85 || Math.abs(lo) > 180 || !txt(name, 90)) return;
+  return L.slice(0, 2000).map(([name, la, lo, f, c, note, id, img]) => { if (la === null) return /^[\w.-]{2,60}$/.test(id) ? { id, gone:true } : null; // строка без координат просит убрать место
+     const p = [lo, la]; if (!Number.isFinite(lo) || !Number.isFinite(la) || Math.abs(la) > 85 || Math.abs(lo) > 180 || !txt(name, 90)) return;
     return { id:/^[\w.-]{2,60}$/.test(id) ? id : placeId(p), p, name:txt(name, 90), folder:txt(f, 40) || 'other', cat:CATS.includes(c) ? c : null, note:txt(note, 1200), img:txt(img, 240) || null, photos:[] }; }).filter(Boolean);
 }
 async function offerMine(code) {
   let L; try { L = await unpackMine(code); await mineLoaded; } catch { L = []; }
+  const gone = st.mine.filter(m => L.some(x => x.gone && x.id === m.id)); L = L.filter(x => !x.gone);
   if (dlg.open) dlg.close();
   if (!L.length) { dlg.innerHTML = `<div class="body"><h2>${t('myplaces')}</h2><p>${t('badlink')}</p><div class="row"><button class="quiet" id="i-x">${t('cancel')}</button></div></div>`; dlg.showModal(); $('#i-x').onclick = () => dlg.close(); return; }
   const n = {}; L.forEach(m => n[m.folder] = (n[m.folder] || 0) + 1);
-  dlg.innerHTML = `<div class="body"><h2>${t('myplaces')}</h2><p>${t('inlink')}: <b>${L.length}</b></p><ul class="flist">${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([f, k]) => `<li>${folderIcon(f)}<b>${esc(folderName(f))}</b><span>${k}</span></li>`).join('')}</ul><p class="small">${t('localnote')}</p><div class="row"><button class="main" id="i-ok">${t('addmine')}</button><button class="quiet" id="i-x">${t('cancel')}</button></div></div>`;
+  dlg.innerHTML = `<div class="body"><h2>${t('myplaces')}</h2><p>${t('inlink')}: <b>${L.length}</b></p>${gone.length ? `<p>${t('remove')}: ${gone.map(m => esc(m.name)).join(', ')}</p>` : ''}<ul class="flist">${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([f, k]) => `<li>${folderIcon(f)}<b>${esc(folderName(f))}</b><span>${k}</span></li>`).join('')}</ul><p class="small">${t('localnote')}</p><div class="row"><button class="main" id="i-ok">${t('addmine')}</button><button class="quiet" id="i-x">${t('cancel')}</button></div></div>`;
   dlg.showModal(); $('#i-x').onclick = () => dlg.close();
-  $('#i-ok').onclick = async () => { $('#i-ok').disabled = true; for (const m of L) if (!st.mine.some(x => x.id === m.id)) await keep(m); dlg.close(); refreshMine(); $('#mine').scrollIntoView({ block:'start' }); };
+  $('#i-ok').onclick = async () => { $('#i-ok').disabled = true; for (const m of gone) await drop(m.id); for (const m of L) if (!st.mine.some(x => x.id === m.id)) await keep(m); dlg.close(); refreshMine(); $('#mine').scrollIntoView({ block:'start' }); };
 }
 async function moveDialog() {
   const has = ownPlaces().length, url = has ? location.href.split(/[?#]/)[0] + '#m=' + await packMine() : '';
